@@ -1,0 +1,63 @@
+name: Package offline 3.1
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/package-31.yml']
+permissions: {}
+jobs:
+  package:
+    if: github.event.before == 'e15505c6f50dacadd5b0a507f59a4a890fbf70a5'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Bundle application and offline models
+        run: |
+          set -euo pipefail
+          python3 -m venv .pack31
+          .pack31/bin/python -m pip install -q --disable-pip-version-check numpy==1.26.4 onnx==1.16.2
+          .pack31/bin/python -u ocr31/prepare.py
+          cp build/*.html ImageToExcel-3.1.html
+          python3 -m zipfile -c ImageToExcel-3.1.zip build/*.html
+          sha256sum ImageToExcel-3.1.html ImageToExcel-3.1.zip > SHA256SUMS.txt
+      - name: Archive existing synthetic test results from candidate build
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh run download 52140765451 --name Offline-OCR-test-results --dir report
+          mkdir -p report/chromium
+          if test -f report/report.json; then
+            for f in report/*.json report/*.xlsx report/browser.png; do if test -f "$f"; then mv -- "$f" report/chromium/; fi; done
+          fi
+          python3 ocr31/test_report.py
+          (cd report && zip -q -r ../Offline-Test-Report-3.1.zip .)
+      - name: Distribute public offline package
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cat > release.md <<'END'
+          下载 ImageToExcel-3.1.zip，解压后双击里面的 HTML 文件。也可以单独下载 ImageToExcel-3.1.html。两种下载的程序相同。建议用支持 WebAssembly 的新版桌面浏览器打开。
+
+          模型随文件提供。可以断网打开、选择图片或粘贴截图，在本地识别并导出 Excel。请在导出前复核黄色提示、金额和日期。
+
+          本版改进浅色表格线、重复数字、小数点和易混淆短词的识别。附带的[云端记录](https://github.com/Y1sC8l/Y1sC8l/actions/runs/52140765451)来自较早的 3.1 候选版，采用 Ubuntu 24.04 和 Chrome 离线测试 14 张虚构图片，非空单元格正确 1160 / 1164。此后又改过分格和短词复核，发行文件未完整复测。尚未在银河麒麟、统信 UOS 或 Windows 上实测本版。
+          END
+          assets=(ImageToExcel-3.1.html ImageToExcel-3.1.zip SHA256SUMS.txt)
+          if test -s Offline-Test-Report-3.1.zip; then assets+=(Offline-Test-Report-3.1.zip); fi
+          gh release create v3.1 --target "$GITHUB_SHA" --title "图片转 Excel · 跨平台离线版 3.1" --notes-file release.md "${assets[@]}"
+          gh release view v3.1 --json url,assets --jq '.url, (.assets[] | [.url,.size] | @tsv)'
+      - name: Preserve package if release is unavailable
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Image-to-Excel-3.1
+          path: build/*.html
+          retention-days: 30

@@ -1,10 +1,5 @@
 name: Offline OCR 3.1
 on:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/offline-ocr.yml'
-      - 'ocr31/**'
   workflow_dispatch:
 permissions:
   contents: read

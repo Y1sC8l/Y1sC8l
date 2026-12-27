@@ -426,14 +426,20 @@ function Strength(vertical,pos,first,last,width,flexible){
  let len=last-first;if(len<5)return 1;
  if(flexible&&(vertical?m.extraX:m.extraY)&&(vertical?m.extraX:m.extraY).includes(pos))return 1;
  if((m.ridge||m.fuzzy)&&flexible){
-   let skip=min(5,max(1,floor(len/9))),delta=min(5,max(2,Math.round(min(W,H)/280))),seen=0,take=0,score=0;
+   let skip=min(5,max(1,floor(len/9))),delta=min(5,max(2,Math.round(min(W,H)/280))),seen=0,take=0,score=0,quiet=0,pencil=0,nearby=0,interior=0;
    for(let u=first+skip;u<last-skip;u++){
       let d=DarkLine(u,pos,vertical,delta);take++;
       if(d>6)seen++;
+      if(delta>3){
+       const e=DarkLine(u,pos,vertical,3);
+       if(e>=2)nearby++;
+       interior+=Math.max(-18,Math.min(18,e));
+      }
+      if(d>1)quiet++;if(DarkLine(u,pos,vertical,1)>=2)pencil++;
       score+=Math.max(-24,Math.min(24,d));
    }
    if(take>=4){
-    if(score/take>=5&&seen/take>=.57)return .92;
+    if(nearby/take>=.67&&interior/take>=2||pencil/take>=.73||score/take>=5&&seen/take>=.57||quiet/take>=.70&&score/take>1)return .92;
     if(score/take<3||seen/take<.33)return .06;
    }
  }
@@ -811,7 +817,7 @@ return function makeLex(rows,opts={}){
   let samp=0;
   for(let u=1;u<along-1;u+=step){samp++;total[floor(u*bins/along)]++}
   for(let v=0;v<across;v++){
-   let rel=0,solid=0,exact=0,amount=0,neg=0,run=0,best=0,gap=0;
+   let rel=0,solid=0,exact=0,amount=0,depth=0,neg=0,run=0,best=0,gap=0;
    lit.fill(0);
    const dl=(v>=reach?-reach:reach)*ds,dr=(v+reach<across?reach:-reach)*ds;
    for(let u=1;u<along-1;u+=step){
@@ -820,20 +826,20 @@ return function makeLex(rows,opts={}){
      rel++;lit[floor(u*bins/along)]++;gap=0;run++;if(run>best)best=run;
      if(d>6||d>=3&&f>=11)solid++;if(d>=2&&d<=13&&l===r)exact++;
     }else if(++gap>4)run=0;
-    amount+=min(24,max(-24,f));if(f< -8)neg++;
+    amount+=min(24,max(-24,f));depth+=max(0,d);if(f< -8)neg++;
    }
    if(rel<samp*.43||neg>samp*.25)continue;
    let broad=0,full=0;
    for(let b=0;b<bins;b++){if(lit[b]>=total[b]*.42)broad++;if(lit[b]>=total[b]*.65)full++}
    let weak=exact>=samp*.61&&rel>=samp*.70;
-   if(!weak&&(solid<samp*.41||amount<samp*5.8||rel<samp*.49))continue;
-   if(broad<8||(!weak&&full<4&&rel<samp*.61)||best<samp*.09)continue;
+   if(!weak&&(solid<samp*.41||amount<samp*4.65||rel<samp*.49))continue;
+   if(broad<8||(!weak&&full<4&&rel<samp*.61)||best<samp*(rel>=samp*.62?.067:.09))continue;
    const levels=new Int32Array(256);
    for(let u=1;u<along-1;u+=step)levels[G[u*dt+v*ds]]++;
    let band=0,peak=0;
    for(let z=0;z<256;z++){band+=levels[z];if(z>=43)band-=levels[z-43];if(band>peak)peak=band}
    if(peak<.70*samp)continue;
-   let score=(rel+solid+amount/22)/samp;
+   let score=(rel+solid+amount/22+depth/420)/samp;
    let recent=cuts[cuts.length-1];
    if(recent&&v-recent.last<=2){
     if(recent.score<score){recent.p=v;recent.score=score}
@@ -843,10 +849,10 @@ return function makeLex(rows,opts={}){
   return cuts.map(t=>t.p);
  }
  let ys=lines(false);if(ys.length<4||ys.length>2200)return null;
- let xs=lines(true);if(xs.length<3||xs.length>257)return null;
- let near=(a,size)=>a[0]<=max(11,.08*size)&&a[a.length-1]>=size-1-max(11,.08*size);
+ let xs=lines(true);if(xs.length<2||xs.length>257)return null;
+ let near=(a,size)=>a[0]<=max(11,.12*size)&&a[a.length-1]>=size-1-max(11,.12*size);
  const guessedX=[],guessedY=[];
- if(!near(ys,h)||!near(xs,w)){
+ if(xs.length<3||!near(ys,h)||!near(xs,w)){
    const solidPaper=hist[bg]*jump>.63*G.length;
    function runsToEdges(axis,vertical){
     let a=0,N=vertical?h:w,D=vertical?w:1,F=vertical?1:w;
@@ -857,13 +863,14 @@ return function makeLex(rows,opts={}){
     }
     return a>=max(2,axis.length*.6);
    }
+   if(xs.length===2&&ys.length<9)return null;
    if(!solidPaper||ys.length<6||!runsToEdges(ys,false)||!runsToEdges(xs,true))return null;
    for(let [a,n,marks] of [[ys,h,guessedY],[xs,w,guessedX]]){
     if(a[0]>5){a.unshift(0);marks.push(0)}
     if(a[a.length-1]<n-6){a.push(n-1);marks.push(n-1)}
    }
  }
- if(xs.length>257||(ys.length-1)*(xs.length-1)>20000)return null;
+ if(xs.length<3||xs.length>257||(ys.length-1)*(xs.length-1)>20000)return null;
  if([xs,ys].some(a=>a.some((v,i)=>i>0&&v-a[i-1]<6)))return null;
  const L=xs[0],T=ys[0],W=xs[xs.length-1]-L+1,H=ys[ys.length-1]-T+1;
  const x=xs.map(v=>v-L),y=ys.map(v=>v-T);x[x.length-1]=W;y[y.length-1]=H;
@@ -876,16 +883,25 @@ return function makeLex(rows,opts={}){
  const gaps=axis=>axis.slice(1).map((v,i)=>v-axis[i]);
  const dy=gaps(m.y),tally=new Map();
  for(let d of dy)tally.set(d,(tally.get(d)||0)+1);
- let pitch=0,hits=0;
- for(let [p,c] of tally){
-   if(p<8||p>165)continue;
-   let n=2*c+(tally.get(p-1)||0)+(tally.get(p+1)||0);
-   if(n>hits||n===hits&&p<pitch){pitch=p;hits=n}
+ const candidates=new Set();
+ for(let d of tally.keys())for(let i=1;i<=4;i++){
+   const t=Math.round(d/i*2)/2;
+   if(t>=8&&t<=165)candidates.add(t);
  }
- if(!pitch||hits<max(6,dy.length*.59))return m;
- let reliable=dy.filter(t=>abs(t-pitch)<=1),multiples=dy.filter(t=>abs(t-pitch*round(t/pitch))<=max(2,t*.055));
- if(reliable.length<4||multiples.length<dy.length*.79)return m;
- pitch=reliable.reduce((v,u)=>v+u,0)/reliable.length;
+ let best=0,pitch=0;
+ for(let p of candidates){
+   let good=0,same=0,total=0,dot=0,bad=0,weight=0;
+   for(let d of dy){
+     let mult=round(d/p),err=abs(d-mult*p);
+     if(mult>=1&&mult<=5&&err<=max(1.7,p*.065)){
+       good++;same+=mult===1?1:0;total+=mult*mult;dot+=mult*d;bad+=err;weight+=mult;
+     }
+   }
+   if(good<dy.length*.81||same<3&&(dy.length<9||good<dy.length*.95)||!total)continue;
+   const score=good*8+same*1.8-.2*weight-.3*bad;
+   if(score>best){best=score;pitch=dot/total}
+ }
+ if(!pitch)return m;
  const x=m.x.slice(),y=m.y.slice(),extraX=[],extraY=[];
  const sample=new Uint32Array(256);
  for(let v=1;v<H-1;v+=max(1,floor(H/180)))for(let u=1;u<W-1;u+=max(1,floor(W/210)))sample[G[(T+v)*w+L+u]]++;
@@ -925,7 +941,7 @@ return function makeLex(rows,opts={}){
    const n=y.length-1;
    for(let i=0;i<x.length-1;i++){
     const start=x[i],end=x[i+1],span=end-start,pad=max(1,min(3,floor(pitch*.075)));
-    if(span<max(30,pitch*2.15,typ*(lostRows||m.edgeGuess?1.09:1.73)))continue;
+    if(span<max(30,pitch*2.15,(extraY.length>=y.length*.23||m.edgeGuess?pitch*2.5:typ*(lostRows?.94:1.73))))continue;
     const votes=new Int32Array(span),left=new Int32Array(span),right=new Int32Array(span);
     let usable=0;
     for(let r=0;r<n;r++){
@@ -944,7 +960,7 @@ return function makeLex(rows,opts={}){
     }
     if(usable<max(5,n*.6))continue;
     let gapsFound=[],a=-1,seen=0,tail=usable;
-    const minGap=max(9,round(pitch*1.04),round(span*.135));
+    const minGap=lostRows||m.edgeGuess?max(7,round(pitch*.69),round(span*.022)):max(12,round(pitch*1.06),round(span*.14));
     for(let u=pad;u<span-pad;u++){
      seen+=left[u];tail-=right[u];
      if(votes[u]<max(1,usable*.08)&&seen>=usable*.76&&tail>=usable*.76){
@@ -976,6 +992,14 @@ return function makeLex(rows,opts={}){
 }
  function locate(G,w,h){
   let m=both(G,w,h);
+  if(m&&m.flat&&!m.title&&m.vx&&m.hy){
+    const drift=a=>Math.abs(a[0]-a[a.length-1])<5&&a.slice(1,-1).some(z=>Math.abs(z-a[0])>=7);
+    if(m.fuzzy||drift(m.vx)||drift(m.hy)){
+      const strong=ridgeGrid(G,w,h);
+      const contains=(a,b)=>b.length>=a.length&&a.every(v=>b.some(p=>Math.abs(v-p)<=2));
+      if(strong&&!strong.edgeGuess&&Math.abs(m.L-strong.L)<=2&&Math.abs(m.T-strong.T)<=2&&contains(m.x,strong.x)&&contains(m.y,strong.y)&&(m.x.length<strong.x.length||m.y.length<strong.y.length||!m.fuzzy))m=strong;
+    }
+  }
   if(!m)m=ridgeGrid(G,w,h);
   if(!m)m=bound({h:probe(G,w,h,false),v:probe(G,w,h,true)},w,h);
   if(m&&!m.fail)m=recoverGrid(G,w,h,m);
