@@ -171,7 +171,8 @@ def test_one(page,spec):
     return compare(spec,dest,screen,elapsed)
 
 def main():
-    specs=[demo()]
+    from samples import make_fixtures
+    specs=[demo()]+make_fixtures(REPORT)
     results=[]
     with offline_chrome() as (page,env,requests):
         faults=visit(page)
