@@ -36,14 +36,14 @@ def download_packages():
     if not path.exists():
         path.write_bytes(read_url(wh["url"]))
     digest=hashlib.sha256(path.read_bytes()).hexdigest()
-    if digest != wh["digests"]["sha256"]:
+    if digest != wh["digests"]["sha256"] or digest!="971d7d5f223a7a808662229df1ef69893809d8457d834e6373d3854bc1782cbf":
         raise ValueError("wheel digest")
     dist=json.loads(read_url("https://registry.npmjs.org/onnxruntime-web/1.18.0"))["dist"]
     ort=RES/pkg
     if not ort.exists():
         ort.write_bytes(read_url("https://registry.npmjs.org/onnxruntime-web/-/"+pkg))
     integrity="sha512-"+base64.b64encode(hashlib.sha512(ort.read_bytes()).digest()).decode()
-    if integrity!=dist["integrity"]:
+    if integrity!=dist["integrity"] or integrity!="sha512-o1UKj4ABIj1gmG7ae0RKJ3/GT+3yoF0RRpfDfeoe0huzRW4FDRLfbkDETmdFAvnJEXuYDE0YT+hhkia0352StQ==":
         raise ValueError("runtime digest")
     print("PACKAGE",wheel,digest)
     print("PACKAGE",pkg,integrity)
@@ -96,7 +96,11 @@ def assets():
             files["weights-"+key]=model
             if key=="rec":
                 files["dictionary"]=labels
-        files["paddle-permission"]=z.read(next(x for x in paths if "license" in x.lower() and ".dist-info/" in x))
+        paddle=read_url("https://raw.githubusercontent.com/PaddlePaddle/PaddleOCR/v2.7.3/LICENSE")
+        rapid=read_url("https://raw.githubusercontent.com/RapidAI/RapidOCR/main/LICENSE")
+        if b"Apache License" not in paddle or b"Apache License" not in rapid:
+            raise ValueError("Model license")
+        files["paddle-permission"]=paddle+b"\n\n"+rapid
     with tarfile.open(rt,"r:gz") as z:
         def asset(path):
             return z.extractfile("package/"+path).read()
@@ -104,8 +108,8 @@ def assets():
         runtime=runtime.replace("//# sourceMappingURL=ort.wasm.min.js.map","").replace("r||=__filename","r||(r=__filename)").replace("i||=__filename","i||(i=__filename)")
         files["wasm-safe"]=asset("dist/ort-wasm.wasm")
         files["wasm-fast"]=asset("dist/ort-wasm-simd.wasm")
-        files["ort-permission"]=asset("LICENSE")
-        files["ort-notices"]=asset("ThirdPartyNotices.txt")
+        files["ort-permission"]=read_url("https://raw.githubusercontent.com/microsoft/onnxruntime/v1.18.0/LICENSE")
+        files["ort-notices"]=read_url("https://raw.githubusercontent.com/microsoft/onnxruntime/v1.18.0/ThirdPartyNotices.txt")
     for key,value in files.items():
         print("PACKAGE",key,len(value),hashlib.sha256(value).hexdigest())
     return runtime,files
