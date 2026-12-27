@@ -7,20 +7,23 @@ REPORT = BASE / 'report'
 REPORT.mkdir(exist_ok=True)
 
 @contextlib.contextmanager
-def offline_chrome():
+def offline_chrome(engine='chromium'):
     mode=os.environ.get("OFFLINE_NET","browser")
     interfaces=[name for idx,name in socket.if_nameindex()]
     if mode=="namespace" and set(interfaces)!={"lo"}:
         raise RuntimeError("Network isolation not established")
     with sync_playwright() as p:
-        browser=p.chromium.launch(executable_path=shutil.which("google-chrome"),
-                      headless=True,args=["--disable-background-networking","--disable-sync","--no-first-run"])
+        if engine=='firefox':
+            browser=p.firefox.launch(headless=True)
+        else:
+            browser=p.chromium.launch(executable_path=shutil.which("google-chrome"),
+                    headless=True,args=["--disable-background-networking","--disable-sync","--no-first-run"])
         ctx=browser.new_context(offline=True,accept_downloads=True,locale='zh-CN',
                      viewport={'width':1440,'height':930},service_workers="block")
         requests=[]
         ctx.on('request',lambda q: requests.append(q.url[:140]) if q.url.startswith(('https:','http:','wss:','ws:')) else None)
         page=ctx.new_page()
-        env={'kernel':platform.release(),'arch':platform.machine(),'interfaces':interfaces,'testMode':mode,
+        env={'engine':engine,'kernel':platform.release(),'arch':platform.machine(),'interfaces':interfaces,'testMode':mode,
              'browser':browser.version,'online':page.evaluate("navigator.onLine"),
              'wasm':page.evaluate("typeof WebAssembly==='object' && typeof BigInt64Array==='function'")}
         print("VERIFY browser",json.dumps(env))
@@ -137,6 +140,7 @@ def compare(spec,out,screen,elapsed):
     details=Counter(raw["hint"].split("。")[0] for raw in screen.values() if raw["warn"])
     if details:print("FLAGS",spec["name"],json.dumps(dict(details.most_common(6)),ensure_ascii=False))
     print("MEASURE",spec["name"],"misses",json.dumps([e[:3] for e in errors[:22]],ensure_ascii=False))
+    if errors: print("DETAILS",spec["name"],json.dumps(errors[:9],ensure_ascii=False))
     (REPORT/(spec["name"]+"-cells.json")).write_text(json.dumps(screen,ensure_ascii=False,indent=1),encoding="utf-8")
     return result
 
@@ -172,11 +176,54 @@ def test_one(page,spec):
     print("TEST",name,"file",d.suggested_filename,"bytes",dest.stat().st_size)
     return compare(spec,dest,screen,elapsed)
 
+
+def check_ui(page,scenarios):
+    """Paste a generated bitmap, replace it in-place and clear without reloading."""
+    import base64
+    files={c["name"]:c for c in scenarios}
+    if page.locator("#workspace").is_visible():
+        page.locator("#clearImage").click()
+        page.wait_for_selector("#workspace",state="hidden")
+    page.context.grant_permissions(["clipboard-read","clipboard-write"])
+    image=base64.b64encode(files["pale"]["file"].read_bytes()).decode('ascii')
+    page.evaluate("""async (s)=>{
+        const data=Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+        const item=new ClipboardItem({"image/png":new Blob([data],{type:"image/png"})});
+        await navigator.clipboard.write([item])
+    }""",image)
+    page.keyboard.press("Control+v")
+    page.wait_for_function("""()=>document.querySelector("#sheet tbody td")!==null && document.querySelector("#busy").hidden""",timeout=50000)
+    h=page.locator('#sheet tbody tr').count()
+    before=page.locator('#outputName').input_value()
+    if h!=len(files['pale']['rows']) or not before:
+        raise RuntimeError("Paste validation failed")
+    print("VERIFY clipboard",h,"rows",before)
+    with page.expect_file_chooser() as select:
+        page.locator("#replace").click()
+    select.value.set_files(str(files["merged"]["file"]))
+    page.wait_for_function("""()=>document.querySelector('#fileLabel').textContent.includes("merged") && document.querySelector('#busy').hidden""",timeout=50000)
+    assert page.locator('#sheet tbody tr').count()==len(files["merged"]["rows"])
+    after=page.locator('#outputName').input_value()
+    assert after and after!=before
+    page.locator('#clearImage').click()
+    page.wait_for_selector('#workspace',state='hidden')
+    assert page.locator('#sheet td').count()==0 and page.locator('#pick').input_value()==""
+    print("VERIFY replace clear OK",after)
+    return {"paste":True,"replace":True,"clear":True,"names":[before,after]}
+
 def main():
-    from samples import make_fixtures,additional_fixtures
-    specs=[demo()]+make_fixtures(REPORT)+additional_fixtures(REPORT)
+    from samples import make_fixtures,additional_fixtures,office_fixtures
+    specs=[demo()]+make_fixtures(REPORT)+additional_fixtures(REPORT)+office_fixtures(REPORT)
+    run_cases(specs,'chromium')
+    if (BASE/'.firefox-ready').is_file():
+        run_cases(specs,'firefox')
+
+def run_cases(specs,engine):
+    global REPORT
+    REPORT=BASE/'report'/engine
+    REPORT.mkdir(exist_ok=True)
     results=[]
-    with offline_chrome() as (page,env,requests):
+    with offline_chrome(engine) as (page,env,requests):
         faults=visit(page)
         for spec in specs:
             try:
@@ -191,10 +238,17 @@ def main():
                 traceback.print_exc()
                 results.append(dict(test=spec["name"],error=str(error)[:640]))
                 page.reload(wait_until="load",timeout=45000)
+        if engine=='chromium' and not any('error' in r for r in results):
+            try:
+                env['controls']=check_ui(page,specs)
+            except Exception as e:
+                print('TEST UI ERROR',str(e)[:580])
+                traceback.print_exc()
+                faults.append(str(e)[:300])
         report=dict(environment=env,requests=len(requests),sha256=hashlib.sha256(package().read_bytes()).hexdigest(),results=results,errors=faults)
         (REPORT/'report.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
         totals=sum((Counter(r.get("counts",{})) for r in results),Counter())
-        print("RESULT",json.dumps(dict(totals)),len(results),"cases")
+        print("RESULT",engine,json.dumps(dict(totals)),len(results),"cases")
         if faults or requests or any("error" in r for r in results):
             raise RuntimeError(("Browser test failed",faults[:2]))
 if __name__=="__main__":

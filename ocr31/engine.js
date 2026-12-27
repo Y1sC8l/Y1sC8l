@@ -1386,7 +1386,7 @@ function repairNumberText(roots,view,W){
   for(let c of Object.values(grouped))for(let p of c.pieces){
    p.column=c.c;
    let key=room>0?seg.exactKey(p,view,W):'';
-   if(key&&seen.has(key)){let first=seen.get(key);first.copies=(first.copies||1)+1;duplicates.push([p,first])}
+   if(key&&seen.has(key)){let first=seen.get(key);first.copies=(first.copies||1)+1;p.representative=first;duplicates.push([p,first])}
    else{lines.push(p);if(key){seen.set(key,p);room-=key.length}}
   }
   seen.clear();
@@ -1412,6 +1412,7 @@ function repairNumberText(roots,view,W){
      if(!out.scores||!out.ids)throw Error('缺少文字识别输出。');
      for(let b=0;b<n;b++){
       let p=batch[i+b],v=ctc(out.scores.data,out.ids.data,model.labels,b,n);
+      if(!retry)p.readings=[v];else p.readings.push(v);
       if(retry&&v.text!==p.text){p.disputed=true;p.variants=[p.text,v.text]}
       if(!retry||v.text&&(!p.text||v.mean>p.mean+.008||v.low>p.low+.18&&v.mean>p.mean-.015))Object.assign(p,v);
      }
@@ -1421,9 +1422,94 @@ function repairNumberText(roots,view,W){
   }
   await pass(lines,false,30,66);
   const retry=lines.filter(p=>(careful||!p.text||p.low<.83||p.mean<.95||p.copies>=2||/^[oOＯｏ]$/.test(p.text)||p.rect[3]<=11||/^[-+.0-9¥￥,/: %]+$/.test(p.text))&&p.rect[3]>=4&&p.px<1536);
-  if(retry.length)await pass(retry,true,67,96);
+  if(retry.length)await pass(retry,true,67,90);
+  // Re-read uncertain words at several horizontal scales. Never synthesize replacement characters.
+  const profiles=new Map();
+  for(const c of Object.values(grouped)){
+    if(c.cs!==1||c.pieces.length!==1)continue;
+    let p=c.pieces[0],q=p.representative||p,word=q.text||'';
+    if(!word)continue;
+    let counts=profiles.get(c.c)||[0,0];
+    counts[0]++;if(/^[\u3400-\u9fff]{2,}$/.test(word))counts[1]++;
+    profiles.set(c.c,counts);
+  }
+  function looksMixed(s){return /[a-zA-Z0-9]/.test(s)&&/[\u3400-\u9fff]/.test(s)}
+  function expectedHan(p){
+    const stats=profiles.get(p.column);
+    return stats&&stats[1]>=3&&stats[1]>=stats[0]*.7;
+  }
+  let ambiguous=lines.filter(p=>p.text&&p.text.length<=22&&p.rect[3]>=6&&p.px<800&&
+   (p.low<.70||p.mean<.90||p.disputed||expectedHan(p)&&looksMixed(p.text))&&
+   /[\u3400-\u9fff]/.test(p.text));
+  ambiguous.sort((p,q)=>p.mean-q.mean);
+  ambiguous=ambiguous.slice(0,Math.min(160,Math.max(15,Math.ceil(lines.length*.23))));
+  if(ambiguous.length){
+    const factors=[[.10,1.23,.12,0],[.39,1,.38,1],[.18,.86,.28,-1],[.23,1.13,.54,2]];
+    for(let t=0;t<factors.length;t++){
+      await tick('正在比对易混淆的字形',91+t);
+      let [vf,hf,pad,quality]=factors[t];
+      for(let p of ambiguous){
+       const [x,y,w,h]=p.rect,mx=Math.max(1,Math.round(h*pad)),my=Math.max(1,Math.round(h*vf));
+       p.triedWidth=Math.min(1024,Math.max(24,Math.ceil(48*hf*(w+2*mx)/(h+2*my))));
+       p.crop=[x-mx,y-my,w+2*mx,h+2*my];
+      }
+      ambiguous.sort((a,b)=>a.triedWidth-b.triedWidth);
+      for(let i=0;i<ambiguous.length;){
+       let n=1;while(n<4&&i+n<ambiguous.length&&ambiguous[i+n].triedWidth*(n+1)<1060)n++;
+       const stride=Math.max(40,Math.ceil(ambiguous[i+n-1].triedWidth/8)*8);
+       const values=new Float32Array(n*3*48*stride);
+       for(let j=0;j<n;j++){
+        const p=ambiguous[i+j],off=j*48*stride*3,size=stride*48;
+        extract(view,W,H,p.crop,p.clip,values,off,p.triedWidth,48,stride,quality===1,false,false);
+        if(quality===2||quality===-1){
+          const f=values.slice(off,off+size);
+          for(let r=1;r<47;r++)for(let k=1;k<p.triedWidth-1;k++){
+            const idx=r*stride+k,z=f[idx],u=quality===2?Math.min(z,f[idx-1],f[idx+1],f[idx-stride],f[idx+stride]):Math.max(z,f[idx-1],f[idx+1],f[idx-stride],f[idx+stride]);
+            let q=.60*z+.40*u;
+            values[off+idx]=values[off+size+idx]=values[off+size*2+idx]=q;
+          }
+        }
+       }
+       await model.inference('rec',values,n,48,stride,out=>{
+          for(let j=0;j<n;j++){
+            const p=ambiguous[i+j],v=ctc(out.scores.data,out.ids.data,model.labels,j,n);
+            if(v.text)p.readings.push(v);
+          }
+       });
+       i+=n;
+       await wait(8);
+      }
+    }
+    for(let p of ambiguous){
+      const seenWords=new Map();
+      for(const v of p.readings){
+        let item=seenWords.get(v.text)||{score:0,best:v,n:0};
+        item.n++;
+        if(v.mean>item.best.mean)item.best=v;
+        item.score+=Math.max(.04,(v.mean-.41)*.74+(v.low-.22)*.28);
+        seenWords.set(v.text,item);
+      }
+      const normal=expectedHan(p);
+      for(let it of seenWords.values()){
+        let v=it.best;
+        if(normal&&looksMixed(v.text))it.score*=.51;
+        if(normal&&/^[\u3400-\u9fff]{2,}$/.test(v.text)&&v.low>.5)it.score+=.4;
+        if(v.mean>=.98&&v.low>=.89)it.score+=.20;
+      }
+      const list=Array.from(seenWords.values()).sort((a,b)=>b.score-a.score),win=list[0];
+      const orig=seenWords.get(p.text);
+      if(win&&orig&&win!==orig&&win.best.mean>=.72&&win.best.low>=.50&&
+        (win.n>=2&&win.score>orig.score+.1||win.best.mean>.955&&win.best.mean>p.mean+.16)){
+        Object.assign(p,win.best);p.disputed=true;
+      }
+      if(list.length>1){
+        p.other=list.filter(z=>z.best.text!==p.text&&z.best.mean>=.36).slice(0,3).map(z=>z.best.text);
+        if(list[1].score>.4*win.score||p.other.length&&p.low<.75)p.disputed=true;
+      }
+    }
+  }
   for(let [dst,src] of duplicates){
-   dst.text=src.text;dst.mean=src.mean;dst.low=src.low;dst.disputed=src.disputed;dst.px=src.px;dst.variants=src.variants;
+   dst.text=src.text;dst.mean=src.mean;dst.low=src.low;dst.disputed=src.disputed;dst.px=src.px;dst.variants=src.variants;dst.other=src.other;
   }
  }
  async function run(job,model,tick){
@@ -1473,6 +1559,9 @@ function repairNumberText(roots,view,W){
    if(c.pieces.some(p=>!p.text||p.mean<.89||p.low<.60||p.disputed||p.px>=1536||p.rect[3]<8)){
     c.mark=true;
     c.reason=c.reason||(c.pieces.some(p=>p.disputed)?'两次识别结果不同，请对照原图。':c.pieces.some(p=>p.rect[3]<8)?'原图文字过小，建议换用原始截图。':'文字或符号不够清晰，请对照原图。');
+   }
+   if(c.mark&&c.pieces.length===1&&c.pieces[0].other&&c.pieces[0].other.length){
+    c.reason=(c.reason||'请核对。')+' 其他读法为 '+c.pieces[0].other.join('、')+'。';
    }
    const repeated=c.pieces.find(p=>p.copies>=5);
    if(repeated){c.mark=true;c.reason=c.reason||('同列有 '+repeated.copies+' 处相同图形，请核对这组重复内容。')}

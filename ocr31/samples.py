@@ -175,3 +175,82 @@ def additional_fixtures(folder):
         signs.append([str(idx+1),"PE-"+str(510+idx),item,str(7100335732000000+idx*91133),f"{rnd.randint(0,900)/20:.2f}"])
     reg("long-ids-2",render(signs,[97,162,172,342,147],48,rule=195,font=23,margin=6),signs)
     return data
+
+
+def office_fixtures(folder):
+    """Create native XLSX workbooks first. Render using LibreOffice Calc, rasterize with Poppler."""
+    from openpyxl import Workbook
+    from openpyxl.utils import get_column_letter
+    from openpyxl.styles import Font, PatternFill, Border, Side, Alignment
+    import subprocess as sp
+    import tempfile
+    folder=folder.resolve()
+    cases=[]
+    def render_book(name,values,col_widths,types,merges=None,resolution=144,border="969696",zebra=False):
+        merges=merges or []
+        wb=Workbook()
+        ws=wb.active
+        ws.title="样表"
+        ws.sheet_view.showGridLines=False
+        for j,width in enumerate(col_widths):
+            ws.column_dimensions[get_column_letter(j+1)].width=width
+        line=Side(style="thin",color=border)
+        endrow=1 if merges and merges[0].startswith("A1:") else 0
+        for i,row in enumerate(values):
+            ws.row_dimensions[i+1].height=30 if i<=endrow else 25
+            for j,txt in enumerate(row):
+                cell=ws.cell(i+1,j+1)
+                kind=types[j] if i>endrow else "str"
+                if txt!="":
+                    if kind=="currency":
+                        cell.value=float(txt)
+                        cell.number_format="0.00"
+                    elif kind=="integer":
+                        cell.value=int(txt)
+                    elif kind=="when":
+                        cell.value=dt.datetime.strptime(txt,"%Y/%m/%d %H:%M")
+                        cell.number_format="yyyy/mm/dd hh:mm"
+                    else:
+                        cell.value=txt
+                        cell.number_format="@"
+                header=i<=endrow
+                cell.font=Font(name=("Noto Sans CJK SC" if kind=="str" else "Liberation Serif"),size=12 if header else 11.5,bold=header,color="172536")
+                cell.alignment=Alignment(horizontal="center" if header else ("right" if kind!="str" else "center"),vertical="center",indent=0)
+                cell.border=Border(left=line,right=line,top=line,bottom=line)
+                if header or (zebra and i%2):
+                    cell.fill=PatternFill("solid",fgColor=("DAEBF5" if header else "F3F7FD"))
+        for rng in merges:ws.merge_cells(rng)
+        original=folder/(name+"-input.xlsx")
+        wb.save(original)
+        with tempfile.TemporaryDirectory() as tmp:
+            pdfsettings='pdf:calc_pdf_Export:{"SinglePageSheets":{"type":"boolean","value":"true"}}'
+            sp.run(["soffice","--headless","-env:UserInstallation="+Path(tmp).resolve().as_uri(),"--convert-to",pdfsettings,"--outdir",str(folder),str(original)],check=True,timeout=75)
+        pdf=original.with_suffix(".pdf")
+        out=folder/(name+".png")
+        sp.run(["pdftoppm","-r",str(resolution),"-png","-singlefile",str(pdf),str(out.with_suffix(""))],check=True,timeout=35)
+        im=Image.open(out)
+        print("VERIFY rendered workbook",name,im.size,len(values),len(values[0]),resolution)
+        if not 200<im.width<4300 or not 120<im.height<5600:
+            raise ValueError("Check printed output")
+        cases.append(dict(name=name,rows=values,merges=merges,file=out))
+    names=["南湖馆","图书馆","展览馆","体育馆"]
+    ledger=[["地点","批号","日期时间","数量","单价","金额"]]
+    rng=random.Random(94179)
+    for i in range(23):
+        units=rng.randint(1,35);value=rng.randint(5,3509)
+        when=dt.datetime(2025,2,11,10,35)+dt.timedelta(hours=5*i,minutes=3*i)
+        ledger.append([names[i%4],str(i+701).zfill(6),when.strftime("%Y/%m/%d %H:%M"),str(units),f"{value*.01:.2f}",f"{units*value*.01:.2f}"])
+    render_book("calc-payments",ledger,[15,14,30,10,14,16],["str","str","when","integer","currency","currency"],resolution=144,border="CBCBCB")
+    orders=[["后勤物品领用表","","","","",""],["组别","货品","件数","发放点","批次","备注"]]
+    labels=["彩纸","水彩笔","印台","毛刷","卷尺","工作服","量杯","围裙","纸盒","卡套","拖把","杯垫"]
+    for i,name in enumerate(labels):
+        orders.append(["小组"+str(i//3+1) if i%3==0 else "",name,str(3+i*2),names[(i+1)%4],str(780+i*7),["","","待复核","已确认",""][i%5]])
+    render_book("calc-merged",orders,[15,17,13,17,15,19],["str","str","integer","str","integer","str"],["A1:F1","A3:A5","A6:A8","A9:A11","A12:A14"],resolution=132,border="676767")
+    records=[["区域","折扣前","折扣后","已收款","待收款","说明"]]
+    for i in range(17):
+        base=rng.randint(90,81000)
+        now=base-rng.randint(0,80)
+        paid=(now if i%4==1 else 0 if i%3==1 else rng.randrange(now+1))
+        records.append(["展区"+str(i+1)]+[f"{n/100:.2f}" for n in (base,now,paid,now-paid)]+["结清" if paid==now else ""])
+    render_book("calc-striped",records,[18,17,17,17,17,17],["str","currency","currency","currency","currency","str"],resolution=110,border="A2BED1",zebra=True)
+    return cases

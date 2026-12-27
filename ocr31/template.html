@@ -198,7 +198,7 @@ td textarea{position:absolute;inset:0;width:100%;height:100%;resize:none;border:
   <p>自动取景有遗漏时，点“整张原图”可以从原图重新框选或校正。照片包含多张表或大块空白时，先点“框选”，拖出表格后点“应用”。斜拍时用“校正”把四个点拖到表格四角。用“调整行列”选择分列或分行，在空白处单击添加线，拖动线改变位置，右键删除内部线。勾选“合并”会参考边框推断合并区域。按 Esc 可取消。</p>
   <h3>核对与修改</h3>
   <p>优先使用原始分辨率的截图。细线中断时，程序会参考文字和行距尝试补线。看到“补全分隔线”时，请核对行列，必要时点“调整行列”。</p>
-  <p>数字和重复内容会换一种方式再读一次。请点“待核对”逐格检查，鼠标悬停可查看原因。相同图形会提示核对代表格，修改一格不会改动其他格。</p>
+  <p>数字和重复内容会换一种方式再读一次。请点“待核对”逐格检查，鼠标悬停可查看原因。若原图中的字母形似数字 0，只有在同列数值和图形相互印证时才按 0 处理，改动会提示核对。相同图形会提示核对代表格，修改一格不会改动其他格。</p>
   <p>单击原图或单元格可以互相定位。双击表格、按 F2 或使用上方编辑栏改字，按 Enter 确认。按住 Shift 再点另一格可选中一片区域，使用“行列操作”合并或拆分。Ctrl+Z 撤销，Ctrl+Y 重做。黄色格建议优先核对，金额、日期和编号请逐一与原图比较。</p>
   <h3>保存结果</h3>
   <p>文件名可直接修改。点击“导出 Excel”或按 Ctrl+S，选择保存位置或查看浏览器下载目录。导出正常数字和完整日期时间时会使用相应的 Excel 格式。前导零和长编号按文本保留。不想自动转换数值时可勾选“全按文本”。CSV 不包含合并和排版。</p>
@@ -685,7 +685,7 @@ function Application(){
  function clearAll(){
   if(!allowLeave())return;
   cancelCurrent(true);bridge.stop();
-  returnPage=full=page=book=cuts=null;dirty=false;fileName='';mode='';drag=null;points=lines=box=null;big=false;
+  returnPage=full=page=book=cuts=null;$('pick').value='';dirty=false;fileName='';mode='';drag=null;points=lines=box=null;big=false;
   photo.width=photo.height=overlay.width=overlay.height=1;
   $('outputName').value='';$('value').value='';txt('fileLabel','');$('fileLabel').title='';
   historyStack=[];forward=[];current=anchor=[0,0];owners=[];tdMap=[];range=null;oldSelected=[];sheet.textContent='';
