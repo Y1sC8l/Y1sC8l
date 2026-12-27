@@ -1,0 +1,43 @@
+name: Offline OCR 3.1
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/offline-ocr.yml'
+      - 'ocr31/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 24
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check cloud browser and offline test prerequisites
+        run: |
+          python3 --version
+          google-chrome --version
+          command -v unshare
+          if sudo -n unshare --net -- /usr/bin/true; then echo 'Network isolation available'; else echo 'Browser-only offline checks available'; fi
+          fc-list :lang=zh family | head -n 4
+      - name: Build the self-contained HTML and verify exported spreadsheets
+        if: ${{ hashFiles('ocr31/cloud.sh') != '' }}
+        run: bash ocr31/cloud.sh
+      - name: Offline program
+        if: ${{ always() && hashFiles('build/*.html') != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: Image-to-Excel-3.1
+          path: build/*.html
+          retention-days: 7
+          compression-level: 6
+      - name: Synthetic samples and offline results
+        if: ${{ always() && hashFiles('report/**') != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: Offline-OCR-test-results
+          path: report/
+          retention-days: 3
