@@ -134,6 +134,8 @@ def compare(spec,out,screen,elapsed):
     result=dict(test=spec["name"],shape=[R,C],got=list(actual),merges=spec["merges"],gotMerges=merges,
           complete=(R,C)==actual and sorted(spec["merges"])==merges,seconds=round(elapsed,2),counts=dict(counts),diff=errors)
     print("BENCH",spec["name"],"dims",actual,"structure",result['complete'],"s",round(elapsed,2),json.dumps(dict(counts)))
+    details=Counter(raw["hint"].split("。")[0] for raw in screen.values() if raw["warn"])
+    if details:print("FLAGS",spec["name"],json.dumps(dict(details.most_common(6)),ensure_ascii=False))
     print("MEASURE",spec["name"],"misses",json.dumps([e[:3] for e in errors[:22]],ensure_ascii=False))
     (REPORT/(spec["name"]+"-cells.json")).write_text(json.dumps(screen,ensure_ascii=False,indent=1),encoding="utf-8")
     return result
@@ -171,8 +173,8 @@ def test_one(page,spec):
     return compare(spec,dest,screen,elapsed)
 
 def main():
-    from samples import make_fixtures
-    specs=[demo()]+make_fixtures(REPORT)
+    from samples import make_fixtures,additional_fixtures
+    specs=[demo()]+make_fixtures(REPORT)+additional_fixtures(REPORT)
     results=[]
     with offline_chrome() as (page,env,requests):
         faults=visit(page)

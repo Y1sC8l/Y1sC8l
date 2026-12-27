@@ -563,6 +563,26 @@ for(let group of Object.values(groups)){
 }
 return {X,Y,rows,cols,ids,merges,rejected,h,v,hSeen,vSeen};
 }
+function subtleInk(G,W,bx,by,w,h,bg,contrast,spread,invert){
+ const {max,min,floor,round}=Math;
+ let t=max(16,round(contrast*.67),round(spread*1.75)),limit=max(3,min(10,round(h*.19)));
+ let stroke=0,center=0,inc=invert?1:-1;
+ const ix=max(1,min(4,floor(w/17))),iy=max(1,min(3,floor(h/9)));
+ for(let y=iy;y<h-iy;y++)for(let x=ix;x<w-ix;x++){
+   let k=(by+y)*W+bx+x;
+   if((G[k]-bg)*inc<t)continue;
+   let near=0,sum=0;
+   for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){
+     let d=(G[k+a*W+b]-bg)*inc;
+     if(d>t*.78)near++;
+     sum+=d;
+   }
+   if(near>=4&&sum/9>=t*.54)stroke++;
+   if(near>=6&&sum/9>=t*.64)center++;
+   if(stroke>=limit||center>=3)return true;
+ }
+ return false;
+}
 function readcells(G,W,H,grid) {
  const {X,Y,cols,rows,ids}=grid;const {max,min,abs,floor,round}=Math;
  const grouped={};
@@ -594,6 +614,10 @@ function readcells(G,W,H,grid) {
   if(contrast<62&&w>=10&&h>=9){
     const insetX=max(1,min(3,floor(w/12))),insetY=max(1,min(3,floor(h/6)));
     const spread=Tone(.80)-Tone(.20),cutoff=max(17,round(contrast*.63),round(spread*1.4));
+    if(total>=340&&grid.rows*grid.cols>1&&!subtleInk(G,W,bx,by,w,h,bg,contrast,spread,invert)){
+       if(contrast>30){o.mark=true;o.reason='只检测到底纹或少量浅色笔画，请核对是否为空格。'}
+       return;
+    }
     let strong=0,weak=0;
     for(let j=insetY;j<h-insetY;j++)for(let i=insetX;i<w-insetX;i++){
        const t=G[(by+j)*W+bx+i],d=invert?t-bg:bg-t;
@@ -1306,6 +1330,57 @@ function Recognition(shared,seg){
   }
   return results;
  }
+function repairNumberText(roots,view,W){
+ const {abs,round,max,min,floor}=Math;
+ const columns=new Map(),neighbours=[];
+ for(const c of roots){
+   if(c.cs!==1||c.rs!==1||!c.value||c.pieces.length!==1)continue;
+   if(!columns.has(c.c))columns.set(c.c,[]);
+   columns.get(c.c).push(c);
+   if(/^[-+]?[0-9][0-9,]*(?:\.\d+)?%?$/.test(c.value))neighbours[c.r]=(neighbours[c.r]||0)+1;
+ }
+ const picture=p=>{
+    let [x,y,w,h]=p.rect;
+    if(h<6||w<3||w>h*.87||w<h*.26||h>170)return null;
+    let a=new Float32Array(8*12),n=0,side=0,core=0,mass=0;
+    for(let j=0;j<12;j++)for(let i=0;i<8;i++){
+      let fy=min(h-1,floor((j+.5)*h/12)),fx=min(w-1,floor((i+.5)*w/8)),v=1-view[(y+fy)*W+x+fx]/255;
+      a[n++]=v;mass+=v;
+      if(j>=4&&j<=7){
+        if(i===3||i===4)core+=v;
+        else if(i<2||i>5)side+=v;
+      }
+    }
+    if(core>4.5||side<3||mass<9||mass>69)return null;
+    return {a,w,h};
+ };
+ const close=(q,ref)=>{
+   if(!ref||abs(q.h-ref.h)>max(2,ref.h*.17)||abs(q.w-ref.w)>max(2,ref.w*.24))return false;
+   let err=0;for(let i=0;i<q.a.length;i++)err+=abs(q.a[i]-ref.a[i]);
+   return err/q.a.length<.24;
+ };
+ for(const col of columns.values()){
+   if(col.length<4)continue;
+   const header=col[0].value;
+   const labels=/组别|组名|项目|等级|类别|标记|名称|货号|型号|代码|编码|姓名|尺码|标识|区域|分类|班级|血型|车牌|序列|字母/;
+   if(labels.test(header))continue;
+   const digits=col.filter(c=>/^[-+]?\d[\d.,]*%?$/.test(c.value));
+   const ambig=col.filter(c=>/^[oOＯｏ]$/.test(c.value));
+   if(!ambig.length||digits.length+ambig.length<col.length-1)continue;
+   let refs=digits.filter(c=>c.value==='0').slice(0,48).map(c=>picture(c.pieces[0])).filter(Boolean);
+   for(let c of ambig){
+      let p=c.pieces[0],sig=picture(p);
+      let numeric=digits.length>=2&&neighbours[c.r]>=2;
+      let matches=sig&&refs.some(r=>close(sig,r));
+      let evidence=(p.variants||[]).includes('0');
+      if(numeric&&sig&&(matches||evidence&&digits.length>=col.length*.55)){
+         c.value='0';c.mark=true;c.reason='原结果为“'+p.text+'”。根据同列数字和字形改成 0，请确认。';
+      }else if(numeric||evidence||neighbours[c.r]>=2&&ambig.length>=3){
+         c.mark=true;c.reason='可能是字母或数字 0，请对照原图。';
+      }
+   }
+ }
+}
  async function readText(view,W,H,grouped,model,tick,careful){
   let lines=[],seen=new Map(),room=2400000,duplicates=[];
   for(let c of Object.values(grouped))for(let p of c.pieces){
@@ -1337,7 +1412,7 @@ function Recognition(shared,seg){
      if(!out.scores||!out.ids)throw Error('缺少文字识别输出。');
      for(let b=0;b<n;b++){
       let p=batch[i+b],v=ctc(out.scores.data,out.ids.data,model.labels,b,n);
-      if(retry&&v.text!==p.text)p.disputed=true;
+      if(retry&&v.text!==p.text){p.disputed=true;p.variants=[p.text,v.text]}
       if(!retry||v.text&&(!p.text||v.mean>p.mean+.008||v.low>p.low+.18&&v.mean>p.mean-.015))Object.assign(p,v);
      }
     });
@@ -1345,10 +1420,10 @@ function Recognition(shared,seg){
    }
   }
   await pass(lines,false,30,66);
-  const retry=lines.filter(p=>(careful||!p.text||p.low<.83||p.mean<.95||p.copies>=2||p.rect[3]<=11||/^[-+.0-9¥￥,/: %]+$/.test(p.text))&&p.rect[3]>=4&&p.px<1536);
+  const retry=lines.filter(p=>(careful||!p.text||p.low<.83||p.mean<.95||p.copies>=2||/^[oOＯｏ]$/.test(p.text)||p.rect[3]<=11||/^[-+.0-9¥￥,/: %]+$/.test(p.text))&&p.rect[3]>=4&&p.px<1536);
   if(retry.length)await pass(retry,true,67,96);
   for(let [dst,src] of duplicates){
-   dst.text=src.text;dst.mean=src.mean;dst.low=src.low;dst.disputed=src.disputed;dst.px=src.px;
+   dst.text=src.text;dst.mean=src.mean;dst.low=src.low;dst.disputed=src.disputed;dst.px=src.px;dst.variants=src.variants;
   }
  }
  async function run(job,model,tick){
@@ -1402,7 +1477,7 @@ function Recognition(shared,seg){
    const repeated=c.pieces.find(p=>p.copies>=5);
    if(repeated){c.mark=true;c.reason=c.reason||('同列有 '+repeated.copies+' 处相同图形，请核对这组重复内容。')}
   }
-  if(kind!=='single')seg.verifyNumbers(grouped,dst,W);
+  if(kind!=='single'){repairNumberText(roots,dst,W);seg.verifyNumbers(grouped,dst,W)}
   const {rows,cols,X,Y}=layout;
   let cells=Array.from({length:rows},()=>Array(cols).fill(null)),rt=Array(rows).fill(0),ct=Array(cols).fill(0);
   let nr=Array(rows).fill(0),nc=Array(cols).fill(0);

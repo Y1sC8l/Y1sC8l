@@ -124,3 +124,54 @@ def make_fixtures(folder):
     no_lines=[["场地","项目","日期","人数"],["西区","投篮","03/08","23"],["东区","跳绳","03/09","17"],["南区","足球","03/10","45"],["北区","排球","03/11","36"]]
     register("borderless",render(no_lines,[172,180,202,150],66,font=28,border=0,margin=22),no_lines)
     return cases
+
+
+def additional_fixtures(folder):
+    """Tables not used to fit thresholds, including wide columns and repeated fields."""
+    data=[]
+    def reg(label,im,rows,merges=()):
+        path=folder/(label+".png")
+        im.save(path)
+        data.append(dict(name=label,file=path,rows=rows,merges=list(merges)))
+    seasons=["春","夏","秋","冬"]
+    areas=["甲区","乙区","丙区","丁区","戊区","己区"]
+    good=["木尺","信纸","口罩","书架","墨水","毛巾","小剪刀","长尾夹","跳绳","双面胶","马克笔","帆布包"]
+    rnd=random.Random(390571)
+    books=[["库区","批次编码","名称","期初","入库","出库","结存","最后盘点"]]
+    for i,item in enumerate(good):
+        initial=rnd.randrange(30,5000)
+        inc=rnd.randrange(3,421)
+        out=rnd.randrange(2,min(150,initial))
+        stamp=dt.datetime(2024,2,26,10,21,17)+dt.timedelta(hours=i*14,minutes=26*i)
+        books.append([areas[i//2],"00"+str(4700+i*17),item,str(initial),str(inc),str(out),str(initial+inc-out),stamp.strftime("%Y-%m-%d %H:%M:%S")])
+    reg("stock-2",render(books,[129,157,145,102,98,110,114,329],53,font=24,rule=201,shade=True,margin=12),books)
+    cal=[
+      ["周末课程安排表","","","","",""],
+      ["时间","场地","内容","教室","人数","备注"],
+      ["上午","东馆","绘画","A101","12","带画笔"],
+      ["","","围棋","A102","21",""],
+      ["","西馆","书法","B201","19","毛笔"],
+      ["","","朗读","B202","8",""],
+      ["下午","北馆","民乐","C301","10","有乐谱"],
+      ["","","舞蹈","C302","22",""],
+      ["","南馆","排球","D401","31","室内"],
+      ["","","跳远","D402","15",""]]
+    merged=["A1:F1","A3:A6","A7:A10","B3:B4","B5:B6","B7:B8","B9:B10"]
+    reg("schedule-2",render(cal,[125,132,150,143,138,178],55,font=24,merged=merged,rule=126,style="zen"),cal,merged)
+    spending=[["科目","一季度","二季度","三季度","四季度","净增减"]]
+    for i,label in enumerate(["材料","文印","运费","日用品","耗材","工具","安装","设备","维修"]):
+        num=[rnd.randint(57,876401)/100 for _ in range(4)]
+        spending.append([label]+[f"{n:,.2f}" for n in num]+[f"{num[-1]-num[0]:,.2f}"])
+    reg("amounts-2",render(spending,[145,172,172,172,172,196],51,font=25,rule=188,serif=True,align=["left"]+["right"]*5),spending)
+    check=[["小组","操作员","时间","原值","差值","现值"]]
+    for i in range(17):
+        v=rnd.randint(80,1300)
+        d=rnd.randint(-32,96)
+        check.append([areas[i%6],"组员"+str(i+1),(dt.datetime(2023,10,3,9,54)+dt.timedelta(minutes=i*41)).strftime("%Y/%m/%d %H:%M"),f"{v/10:.1f}",f"{d/10:.1f}",f"{(v+d)/10:.1f}"])
+    im=render(check,[141,141,306,142,126,142],45,rule=216,font=23,margin=0)
+    reg("compact-2",im.resize((round(im.width*.68),round(im.height*.68)),Image.Resampling.BICUBIC),check)
+    signs=[["序列","编码","名称","运单","单价"]]
+    for idx,item in enumerate(good[:9]):
+        signs.append([str(idx+1),"PE-"+str(510+idx),item,str(7100335732000000+idx*91133),f"{rnd.randint(0,900)/20:.2f}"])
+    reg("long-ids-2",render(signs,[97,162,172,342,147],48,rule=195,font=23,margin=6),signs)
+    return data
