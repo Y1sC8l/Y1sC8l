@@ -114,14 +114,20 @@ with sync_playwright() as p:
         b=page.locator('#freeze').bounding_box()
         dims=page.locator('#freeze').evaluate("c=>[c.width,c.height]")
         print('CLOUD capture',dims)
-        page.mouse.move(b['x']+b['width']*99/1280,b['y']+b['height']*69/804)
+        # A real tab may have a shorter inner height than Playwright's outer viewport.
+        # Scale each pixel coordinate using the dimensions of the captured frame.
+        sx=b['width']/dims[0];sy=b['height']/dims[1]
+        assert dims[0]>=1062 and dims[1]>=456
+        page.mouse.move(b['x']+sx*99,b['y']+sy*69)
         page.mouse.down()
-        page.mouse.move(b['x']+b['width']*1062/1280,b['y']+b['height']*456/804,steps=5)
+        page.mouse.move(b['x']+sx*1062,b['y']+sy*456,steps=5)
         page.mouse.up()
         shot('selected')
         page.locator('#screenOK').click();loaded()
         print('CLOUD cropped result',page.locator("#dims").inner_text(),page.locator('#sheet tbody tr').count())
-        assert page.locator('#sheet tbody td').count()>=6
+        assert page.locator('#sheet tbody tr').count()==6
+        assert page.locator('#sheet tbody td').count()==21
+        assert '胶带' in page.locator('#sheet tbody').inner_text()
         assert not net and not errors,(net,errors[:3])
     except Exception:
         print('CLOUD ERROR',errors[:5],page.locator('#status').inner_text()[:100],page.locator('#modal').inner_text()[:280] if page.locator('#modal').is_visible() else '')
