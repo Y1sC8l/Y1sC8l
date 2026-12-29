@@ -67,6 +67,7 @@ sealed partial class Desktop {
     bool Confirm(string s){return MessageBox.Show(Win,s,"工具包离线版",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)==MessageBoxResult.Yes;}
     internal Desktop(){
         Win=(Window)XamlReader.Parse(Assets.Text("Table.Main.xaml"));
+        ConfigureOfflineFont();
         var area=SystemParameters.WorkArea;
         if(area.Width<935||area.Height<595){
             double k=Math.Min((area.Width-24)/900.0,(area.Height-42)/525.0);

@@ -43,6 +43,9 @@ with zipfile.ZipFile(pack,'w',compression=zipfile.ZIP_DEFLATED) as z:
     for key,data in pdf.items():
         if key.startswith(('cmaps/','standard_fonts/')):z.writestr(key,data)
 libs+=tag('oPdfFonts',pack.getvalue())+tag('oPdfJs',pdf['legacy/build/pdf.min.mjs'])+tag('oPdfWorker',pdf['legacy/build/pdf.worker.min.mjs'])
+from font import build_font
+encoded,license_text=build_font(('<script>'+base.split('<script id="dictionary" type="application/octet-stream">')[1].split('</script>')[0]+'</script>').encode(),base)
+licenses.append(license_text)
 libs+=tag('oLicenses',b'\n\n'.join(licenses))
 def patch(needle,after):
     global base
@@ -51,7 +54,9 @@ def patch(needle,after):
 patch("default-src 'none';","default-src 'none'; font-src data: blob:;")
 patch('<title>图片转 Excel、文字与 Word · 跨平台离线版 3.3.1</title>','<title>工具包离线版 4.0</title>')
 patch('<b>图片转文档</b><span class="version">离线版 3.3.1</span></div>','<b>工具包离线版</b><span class="version">4.0</span></div><button id="oReturn">← 全部工具</button>')
-patch('</head>','<style>'+read('office.css')+'</style></head>')
+base=base.replace('"WenQuanYi Micro Hei",sans-serif','"WenQuanYi Micro Hei","Desk Han SC",sans-serif').replace('"Noto Serif CJK SC",serif','"Noto Serif CJK SC","Desk Han SC",serif')
+fontcss='@font-face{font-family:"Desk Han SC";font-weight:400;font-style:normal;font-display:swap;src:url(data:font/otf;base64,'+encoded+') format("opentype")}'
+patch('</head>','<style>'+fontcss+read('office.css')+'</style></head>')
 patch('hookView();hookEditor();hookActions();hookDocs();visibility();',read('bridge.js')+'\n hookView();hookEditor();hookActions();hookDocs();visibility();')
 # Suspend original document-level shortcuts and file handling when a new tool is visible.
 start=base.index('function Application(){',base.index('function WordKit(common,output)'))
@@ -61,7 +66,7 @@ b=b.replace("function Application(){","function Application(){\n function onOrig
 base=a+b
 extra=read('home.html')+'\n'+libs
 for file in ['office-images.js','office-docs.js','desk.js','office-files.js']:
-    extra+=code(read(file))
+    extra+=code(read(file).replace("'宋体',serif","'宋体','Desk Han SC',serif").replace('"Noto Sans CJK SC",sans-serif','"Noto Sans CJK SC","Desk Han SC",sans-serif'))
 patch('</body></html>',extra+'</body></html>')
 target=out/'OfficeDesk-4.0.html'
 target.write_bytes(base.encode('utf-8'))

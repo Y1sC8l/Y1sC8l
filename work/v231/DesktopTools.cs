@@ -33,17 +33,29 @@ sealed partial class Desktop {
 
     // Only the app's own embedded HTML is cached. No imported documents or
     // screenshots are passed to the new window. This method never opens the UI.
-    internal static string PrepareTools(){
+    internal static string PrepareTools(){return ExtractComponent(ToolResource);}
+    void ConfigureOfflineFont(){
+        try{
+            foreach(var family in System.Windows.Media.Fonts.SystemFontFamilies){
+                string name=family.Source;
+                if(name=="Microsoft YaHei UI"||name=="Microsoft YaHei"||name=="微软雅黑")return;
+            }
+            string font=ExtractComponent("DeskHan.otf");
+            Uri location=new Uri(Path.GetDirectoryName(font)+Path.DirectorySeparatorChar,UriKind.Absolute);
+            Win.FontFamily=new System.Windows.Media.FontFamily(location,"./#Desk Han SC");
+        }catch(IOException){}catch(UnauthorizedAccessException){}catch(ArgumentException){}
+    }
+    static string ExtractComponent(string resource){
         string home=Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         if(String.IsNullOrWhiteSpace(home)||!Path.IsPathRooted(home)||new Uri(home).IsUnc)
             throw new IOException("找不到本机应用数据目录。");
         var assembly=Assembly.GetExecutingAssembly();
-        using(var src=assembly.GetManifestResourceStream(ToolResource)){
+        using(var src=assembly.GetManifestResourceStream(resource)){
             if(src==null||src.Length<=0)throw new InvalidDataException("程序没有内置工具箱资源。请使用完整的 4.0 版。");
             string digest=ContentHash(src);
             string root=ToolFolder(ToolFolder(home,"ShiBiao"),"OfficeDesk");
             string dir=ToolFolder(root,digest.Substring(0,24));
-            string target=Path.Combine(dir,ToolResource);
+            string target=Path.Combine(dir,resource);
             if(IsToolCopy(target,digest,src.Length))return target;
             string temp=Path.Combine(dir,Guid.NewGuid().ToString("N")+".tmp");
             try{

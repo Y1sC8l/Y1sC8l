@@ -118,6 +118,20 @@ public static class Cloud {
             Ensure(win.Title.Contains("工具包离线版")&&win.Title.Contains("4.0"),"unexpected window title");
             Console.WriteLine("WPF CONTROLS launchers, OCR, text, Word and native screenshot ready");
             VerifyToolbox();
+            win.Show();
+            win.UpdateLayout();
+            var host=(FrameworkElement)win.Content;
+            var raster=new System.Windows.Media.Imaging.RenderTargetBitmap(
+                (int)Math.Ceiling(host.ActualWidth),(int)Math.Ceiling(host.ActualHeight),96,96,System.Windows.Media.PixelFormats.Pbgra32);
+            raster.Render(host);
+            var jpg=new System.Windows.Media.Imaging.JpegBitmapEncoder{QualityLevel=76};
+            var reduced=new System.Windows.Media.Imaging.TransformedBitmap(raster,new System.Windows.Media.ScaleTransform(0.75,0.75));
+            jpg.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(reduced));
+            using(var ms=new MemoryStream()){
+                jpg.Save(ms);File.WriteAllBytes(folder+"windows-home.jpg",ms.ToArray());
+                Console.WriteLine("WPFJPEG "+Convert.ToBase64String(ms.ToArray()));
+            }
+            win.Hide();
             Run(T("WordExport"),"Write",folder+"photo.docx",grid,null,true);
             Action<string,int> progress=(s,n)=>{};
             using(var engine=(IDisposable)Activator.CreateInstance(T("Engine"),true)){

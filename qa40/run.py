@@ -37,6 +37,8 @@ with sync_playwright() as p:
         if name=='home' and not win:
             im=Image.open(path).convert('RGB');im.thumbnail((865,554));buf=io.BytesIO();im.save(buf,'JPEG',quality=76,optimize=True)
             print('HOMEJPEG',base64.b64encode(buf.getvalue()).decode())
+    assert page.evaluate("""async()=>{const f=await document.fonts.load('16px "Desk Han SC"','工具包离线版');await document.fonts.ready;return f.length>0&&f[0].status==='loaded'}""")
+    print('VERIFIED bundled CJK font offline')
     snapshot('home')
     assert page.locator('.oTile').count()==12
     page.locator('#oFind').fill('公文')
