@@ -4,19 +4,26 @@ import sys,base64,hashlib,urllib.request,shutil,time,re
 base=Path(__file__).resolve().parent.parent
 out=base/'deliverable'
 out.mkdir(exist_ok=True)
-name='ImageToExcel-3.1.html'
-source=base/name
-for attempt in range(3):
-    if source.is_file() and hashlib.sha256(source.read_bytes()).hexdigest()=='ffc4afb905d73cdabbe2501fd9812bfe837d40230b9b7623fd5eb83390d8cc59':
-        break
-    try:
-        url='https://github.com/Y1sC8l/Y1sC8l/releases/download/v3.1/'+name
-        with urllib.request.urlopen(url,timeout=40) as response,source.open('wb') as sink:
-            shutil.copyfileobj(response,sink)
-    except Exception:
-        time.sleep(1)
-data=source.read_bytes()
-assert hashlib.sha256(data).hexdigest()=='ffc4afb905d73cdabbe2501fd9812bfe837d40230b9b7623fd5eb83390d8cc59'
+# A verified prior bundle supplies the same model resources during UI-only CI.
+seed=Path('prior/工具包离线版4.0（跨平台）.html')
+if seed.exists():
+    data=seed.read_bytes()
+    assert hashlib.sha256(data).hexdigest()=='3999de2283fe8311acfb8d2de6ba5efca0ed628b8ac3847cd1f61efd7a3a240e'
+    print('Verified reference 4.0 model assets')
+else:
+    name='ImageToExcel-3.1.html'
+    source=base/name
+    for attempt in range(3):
+        if source.is_file() and hashlib.sha256(source.read_bytes()).hexdigest()=='ffc4afb905d73cdabbe2501fd9812bfe837d40230b9b7623fd5eb83390d8cc59':
+            break
+        try:
+            url='https://github.com/Y1sC8l/Y1sC8l/releases/download/v3.1/'+name
+            with urllib.request.urlopen(url,timeout=40) as response,source.open('wb') as sink:
+                shutil.copyfileobj(response,sink)
+        except Exception:
+            time.sleep(1)
+    data=source.read_bytes()
+    assert hashlib.sha256(data).hexdigest()=='ffc4afb905d73cdabbe2501fd9812bfe837d40230b9b7623fd5eb83390d8cc59'
 def segment(key):
     start=data.index(('<script id="'+key+'" type=').encode())
     stop=data.index(b'</script>',start)

@@ -33,20 +33,32 @@ def tag(id,data):
 def code(js):
     js=re.sub(r'(?m)^\s*//# sourceMappingURL=[^\n]*$', '',js)
     return '<script>\n'+re.sub(r'(?i)</script',lambda m:r'<\/script',js)+'\n</script>\n'
-libs=''
-for name,version,filename in [('jszip','3.10.1','dist/jszip.min.js'),('xlsx-js-style','1.2.0','dist/xlsx.bundle.js'),('pdf-lib','1.17.1','dist/pdf-lib.min.js')]:
-    lib=package(name,version)
-    libs+=code(lib[filename].decode('utf-8-sig'))
-pdf=package('pdfjs-dist','4.10.38')
-pack=io.BytesIO()
-with zipfile.ZipFile(pack,'w',compression=zipfile.ZIP_DEFLATED) as z:
-    for key,data in pdf.items():
-        if key.startswith(('cmaps/','standard_fonts/')):z.writestr(key,data)
-libs+=tag('oPdfFonts',pack.getvalue())+tag('oPdfJs',pdf['legacy/build/pdf.min.mjs'])+tag('oPdfWorker',pdf['legacy/build/pdf.worker.min.mjs'])
-from font import build_font
-encoded,license_text=build_font(('<script>'+base.split('<script id="dictionary" type="application/octet-stream">')[1].split('</script>')[0]+'</script>').encode(),base)
-licenses.append(license_text)
-libs+=tag('oLicenses',b'\n\n'.join(licenses))
+seed=Path('prior/工具包离线版4.0（跨平台）.html')
+if seed.exists():
+    original=seed.read_bytes()
+    assert hashlib.sha256(original).hexdigest()=='3999de2283fe8311acfb8d2de6ba5efca0ed628b8ac3847cd1f61efd7a3a240e'
+    reference=original.decode('utf-8')
+    start=reference.index('<script>\n/*!\n\nJSZip')
+    end=reference.index('</script>',reference.index('<script id="oLicenses"',start))
+    libs=reference[start:end]+'</script>\n'
+    encoded=reference.split('data:font/otf;base64,',1)[1].split(')',1)[0]
+    (out/'DeskHan.otf').write_bytes(base64.b64decode(encoded,validate=True))
+    print('Reused version-pinned 4.0 libraries, CJK font and notices')
+else:
+    libs=''
+    for name,version,filename in [('jszip','3.10.1','dist/jszip.min.js'),('xlsx-js-style','1.2.0','dist/xlsx.bundle.js'),('pdf-lib','1.17.1','dist/pdf-lib.min.js')]:
+        lib=package(name,version)
+        libs+=code(lib[filename].decode('utf-8-sig'))
+    pdf=package('pdfjs-dist','4.10.38')
+    pack=io.BytesIO()
+    with zipfile.ZipFile(pack,'w',compression=zipfile.ZIP_DEFLATED) as z:
+        for key,data in pdf.items():
+            if key.startswith(('cmaps/','standard_fonts/')):z.writestr(key,data)
+    libs+=tag('oPdfFonts',pack.getvalue())+tag('oPdfJs',pdf['legacy/build/pdf.min.mjs'])+tag('oPdfWorker',pdf['legacy/build/pdf.worker.min.mjs'])
+    from font import build_font
+    encoded,license_text=build_font(('<script>'+base.split('<script id="dictionary" type="application/octet-stream">')[1].split('</script>')[0]+'</script>').encode(),base)
+    licenses.append(license_text)
+    libs+=tag('oLicenses',b'\n\n'.join(licenses))
 def patch(needle,after):
     global base
     assert base.count(needle)==1,(needle,base.count(needle))

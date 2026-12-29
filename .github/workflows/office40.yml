@@ -5,6 +5,7 @@ on:
     paths: ['.github/workflows/office40.yml','qa40/**','office40/**','work/v231/**']
 permissions:
   contents: read
+  actions: read
 jobs:
   bundle:
     runs-on: ubuntu-24.04
@@ -13,7 +14,16 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - uses: actions/download-artifact@v4
+        if: github.ref_name == 'ui/offline-4-tool-home'
+        continue-on-error: true
+        with:
+          name: OfficeDesk-4.0-Portable
+          path: prior/
+          run-id: 52532045850
+          github-token: ${{ github.token }}
       - name: Bundle local libraries and models into standalone HTML
+        if: hashFiles('prior/*.html') == ''
         run: |
           set -euo pipefail
           for f in office40/*.js; do node --check "$f"; done
@@ -23,6 +33,13 @@ jobs:
           python3 -m venv .fonts
           .fonts/bin/python -m pip install -q fonttools==4.58.0
           .fonts/bin/python -u qa40/assemble.py
+          cp deliverable/OfficeDesk-4.0.html "deliverable/工具包离线版4.0（跨平台）.html"
+      - name: Bundle current UI with verified model and library resources
+        if: hashFiles('prior/*.html') != ''
+        run: |
+          set -euo pipefail
+          for f in office40/*.js; do node --check "$f"; done
+          python3 -u qa40/assemble.py
           cp deliverable/OfficeDesk-4.0.html "deliverable/工具包离线版4.0（跨平台）.html"
       - uses: actions/upload-artifact@v4
         with:
@@ -34,9 +51,17 @@ jobs:
           name: Fallback-Font
           path: |
             deliverable/DeskHan.otf
-            deliverable/DeskHan-LICENSE.txt
           retention-days: 3
+      - uses: actions/download-artifact@v4
+        if: github.ref_name == 'ui/offline-4-tool-home'
+        continue-on-error: true
+        with:
+          name: Synthetic-4.0
+          path: samples33/
+          run-id: 52532045850
+          github-token: ${{ github.token }}
       - name: Draw isolated Chinese fixtures for both systems
+        if: hashFiles('samples33/grid.png') == ''
         run: |
           set -euo pipefail
           python3 -m venv .fixtures
@@ -116,6 +141,14 @@ jobs:
         with:
           name: Fallback-Font
           path: deliverable/
+      - uses: actions/download-artifact@v4
+        if: github.ref_name == 'ui/offline-4-tool-home'
+        continue-on-error: true
+        with:
+          name: OfficeDesk-4.0-Portable
+          path: prior/
+          run-id: 52532045850
+          github-token: ${{ github.token }}
       - name: Prepare offline libraries
         run: |
           Copy-Item -LiteralPath 'deliverable/工具包离线版4.0（跨平台）.html' -Destination 'deliverable/OfficeDesk-4.0.html'
