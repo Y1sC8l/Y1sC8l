@@ -1,0 +1,108 @@
+name: Offline OCR - Windows 2.4 and portable 3.3
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/check-33.yml']
+permissions:
+  contents: read
+jobs:
+  fixtures:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Draw fictional Chinese samples once for both systems
+        run: |
+          set -euo pipefail
+          python3 -m venv .fixtures
+          .fixtures/bin/python -m pip install -q 'Pillow==11.3.0'
+          if ! test -f /usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc; then
+            sudo -n apt-get install -qy --no-install-recommends fonts-noto-cjk || (sudo -n apt-get update -qq && sudo -n apt-get install -qy fonts-noto-cjk)
+          fi
+          .fixtures/bin/python qa33/samples.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Chinese-fixtures
+          retention-days: 3
+          path: samples33/
+  web:
+    needs: fixtures
+    if: github.event.before == 'bf386ff4523db9a55ce38e3f943699084c27a65e'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Assemble portable app and install readers
+        run: |
+          set -euo pipefail
+          python3 qa33/bundle.py web
+          python3 -m venv .qa
+          .qa/bin/python -m pip install -q 'Pillow==11.3.0' 'openpyxl==3.1.5' 'playwright==1.56.0' 'python-docx==1.2.0'
+      - uses: actions/download-artifact@v4
+        with:
+          name: Chinese-fixtures
+          path: samples33
+      - name: Open local HTML with only loopback and operate the browser
+        run: |
+          sudo -n unshare --net -- bash -c 'set -eu
+          ip link set dev lo up
+          exec runuser -u "$1" -- env HOME="$2" LANG=C.UTF-8 "$3" -u qa33/browser.py' _ "$(id -un)" "$HOME" "$PWD/.qa/bin/python"
+      - name: Read back Word and Excel packages
+        if: always()
+        run: .qa/bin/python -u qa33/verify.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Portable-document-samples
+          retention-days: 7
+          path: samples33/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Portable-3.3
+          retention-days: 30
+          path: deliverable/*.html
+  windows:
+    needs: fixtures
+    if: github.event.before == 'bf386ff4523db9a55ce38e3f943699084c27a65e'
+    runs-on: windows-2025
+    timeout-minutes: 10
+    env:
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Obtain offline models and install readers
+        run: |
+          python qa33/bundle.py windows
+          python -m pip install -q 'Pillow==11.3.0' 'openpyxl==3.1.5' 'python-docx==1.2.0'
+      - uses: actions/download-artifact@v4
+        with:
+          name: Chinese-fixtures
+          path: samples33
+      - name: Build native app and exercise WPF, recognition and export code
+        run: ./qa33/windows.ps1
+      - name: Read back Word and Excel packages
+        if: always()
+        run: python -u qa33/verify.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Windows-document-samples
+          retention-days: 7
+          path: samples33/
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Windows-2.4
+          retention-days: 30
+          path: deliverable/*.exe

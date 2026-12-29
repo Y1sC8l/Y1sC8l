@@ -1,0 +1,384 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ Title="图片转 Excel 与 Word · 离线版 2.4" Width="1160" Height="744" MinWidth="900" MinHeight="550" WindowStartupLocation="CenterScreen"
+ FontFamily="Microsoft YaHei UI, Microsoft YaHei" Background="#F3F6F8" Foreground="#192F39" FontSize="14" UseLayoutRounding="True"
+ TextOptions.TextFormattingMode="Display" AllowDrop="True">
+ <Window.Resources>
+  <SolidColorBrush x:Key="Ink" Color="#182F3A"/>
+  <SolidColorBrush x:Key="Green" Color="#087661"/>
+  <SolidColorBrush x:Key="Muted" Color="#596F7B"/>
+  <SolidColorBrush x:Key="Edge" Color="#D9E3E7"/>
+  <Style TargetType="Button" x:Key="Btn">
+   <Setter Property="Foreground" Value="#233E47"/><Setter Property="Background" Value="White"/>
+   <Setter Property="BorderBrush" Value="#CDDADF"/><Setter Property="BorderThickness" Value="1"/>
+   <Setter Property="Cursor" Value="Hand"/><Setter Property="Padding" Value="15,0"/><Setter Property="Height" Value="36"/>
+   <Setter Property="HorizontalContentAlignment" Value="Center"/><Setter Property="VerticalContentAlignment" Value="Center"/>
+   <Setter Property="Template">
+    <Setter.Value>
+     <ControlTemplate TargetType="Button">
+      <Grid>
+       <Border x:Name="Box" Background="{TemplateBinding Background}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="7" BorderBrush="{TemplateBinding BorderBrush}" />
+       <Border x:Name="Tint" CornerRadius="7" Background="Transparent"/>
+       <ContentPresenter Margin="{TemplateBinding Padding}" VerticalAlignment="Center" HorizontalAlignment="Center" RecognizesAccessKey="True"/>
+      </Grid>
+      <ControlTemplate.Triggers>
+       <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Tint" Property="Background" Value="#10019377"/><Setter TargetName="Box" Property="BorderBrush" Value="#50AA94"/></Trigger>
+       <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Box" Property="BorderBrush" Value="#046B59"/></Trigger>
+       <Trigger Property="IsPressed" Value="True"><Setter TargetName="Tint" Property="Background" Value="#2109473C"/></Trigger>
+       <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".42"/></Trigger>
+      </ControlTemplate.Triggers>
+     </ControlTemplate>
+    </Setter.Value>
+   </Setter>
+  </Style>
+  <Style TargetType="Button" BasedOn="{StaticResource Btn}"/>
+  <Style TargetType="Button" x:Key="Main" BasedOn="{StaticResource Btn}">
+   <Setter Property="Foreground" Value="White"/><Setter Property="Background" Value="#087661"/><Setter Property="BorderBrush" Value="#087661"/>
+   <Setter Property="FontWeight" Value="DemiBold"/>
+  </Style>
+  <Style TargetType="Button" x:Key="Plain" BasedOn="{StaticResource Btn}">
+   <Setter Property="Foreground" Value="#37565F"/><Setter Property="Background" Value="Transparent"/><Setter Property="BorderBrush" Value="Transparent"/>
+   <Setter Property="Height" Value="30"/><Setter Property="FontSize" Value="13"/><Setter Property="Padding" Value="8,0"/>
+  </Style>
+  <Style x:Key="Ico" TargetType="TextBlock">
+   <Setter Property="FontFamily" Value="Segoe MDL2 Assets"/><Setter Property="Margin" Value="0,0,7,0"/>
+   <Setter Property="VerticalAlignment" Value="Center"/><Setter Property="FontSize" Value="15"/>
+  </Style>
+  <Style TargetType="Border" x:Key="Pane">
+   <Setter Property="Background" Value="White"/><Setter Property="BorderBrush" Value="#D9E3E7"/><Setter Property="BorderThickness" Value="1"/><Setter Property="CornerRadius" Value="10"/>
+  </Style>
+  <Style TargetType="TextBlock" x:Key="Sub">
+   <Setter Property="VerticalAlignment" Value="Center"/><Setter Property="Foreground" Value="#5C737D"/><Setter Property="FontSize" Value="13"/>
+  </Style>
+  <Style TargetType="CheckBox"><Setter Property="Foreground" Value="#35515A"/><Setter Property="FontSize" Value="13"/><Setter Property="VerticalContentAlignment" Value="Center"/><Setter Property="VerticalAlignment" Value="Center"/></Style>
+  <Style TargetType="DataGridColumnHeader">
+   <Setter Property="FontSize" Value="13"/><Setter Property="Height" Value="31"/>
+   <Setter Property="Foreground" Value="#456470"/><Setter Property="Background" Value="#EFF4F6"/>
+   <Setter Property="BorderThickness" Value="0,0,1,1"/><Setter Property="BorderBrush" Value="#DCE5E8"/><Setter Property="HorizontalContentAlignment" Value="Center"/>
+  </Style>
+  <Style TargetType="DataGridRowHeader">
+   <Setter Property="FontSize" Value="12"/><Setter Property="Background" Value="#F1F5F6"/>
+   <Setter Property="Foreground" Value="#54717A"/><Setter Property="BorderThickness" Value="0,0,1,1"/><Setter Property="BorderBrush" Value="#DCE5E8"/>
+   <Setter Property="HorizontalContentAlignment" Value="Center"/><Setter Property="VerticalContentAlignment" Value="Center"/>
+   <Setter Property="Padding" Value="6,0,0,0"/>
+  </Style>
+  <Style TargetType="DataGridCell" x:Key="CellBase">
+   <Setter Property="Foreground" Value="#203943"/><Setter Property="BorderThickness" Value="1"/><Setter Property="BorderBrush" Value="Transparent"/>
+   <Setter Property="MinHeight" Value="35"/><Setter Property="FontSize" Value="14"/>
+   <Style.Triggers>
+    <Trigger Property="IsSelected" Value="True"><Setter Property="Background" Value="#D7F1EA"/><Setter Property="Foreground" Value="#144E43"/><Setter Property="BorderBrush" Value="#21977C"/></Trigger>
+   </Style.Triggers>
+  </Style>
+  <Style TargetType="RadioButton" x:Key="Choice">
+   <Setter Property="Cursor" Value="Hand"/><Setter Property="Foreground" Value="#446168"/><Setter Property="FontSize" Value="14"/>
+   <Setter Property="Template"><Setter.Value>
+    <ControlTemplate TargetType="RadioButton">
+     <Border Background="Transparent" BorderBrush="Transparent" BorderThickness="1" x:Name="Tile" CornerRadius="6" Padding="16,6">
+      <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center"/>
+     </Border>
+     <ControlTemplate.Triggers>
+      <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Tile" Property="Background" Value="#DDEDE8"/></Trigger>
+      <Trigger Property="IsChecked" Value="True"><Setter TargetName="Tile" Property="Background" Value="#FFFFFF"/><Setter Property="Foreground" Value="#086A58"/><Setter Property="FontWeight" Value="DemiBold"/><Setter Property="BorderBrush" TargetName="Tile" Value="#BEDDD4"/></Trigger>
+      <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Tile" Property="BorderBrush" Value="#087661"/></Trigger>
+     </ControlTemplate.Triggers>
+    </ControlTemplate>
+   </Setter.Value></Setter>
+  </Style>
+ </Window.Resources>
+ <Grid Background="#F3F6F8">
+  <Grid.RowDefinitions><RowDefinition Height="64"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="36"/></Grid.RowDefinitions>
+  <Border x:Name="TopBar" BorderThickness="0,0,0,1" BorderBrush="#DCE6E9" Background="White" Padding="18,0">
+   <DockPanel LastChildFill="False" VerticalAlignment="Center">
+    <Border Width="36" Height="36" Background="#087661" CornerRadius="9">
+     <Viewbox Margin="7"><Canvas Width="22" Height="22">
+      <Rectangle Width="20" Height="18" Canvas.Left="1" Canvas.Top="2" Stroke="White" StrokeThickness="1.9" RadiusX="2.8" RadiusY="2.8"/>
+      <Rectangle Width="17" Height="4" Canvas.Left="2.5" Canvas.Top="3.5" Fill="#99EBC9"/>
+      <Path Data="M 1,8 H21 M1,14 H21 M8,8 V20" Stroke="White" StrokeThickness="1.8"/>
+     </Canvas></Viewbox>
+    </Border>
+    <TextBlock Text="图片转文档" Margin="11,0,14,0" FontSize="19" FontWeight="DemiBold" VerticalAlignment="Center"/>
+    <Border Background="#E8F6F0" Padding="9,4" CornerRadius="6" VerticalAlignment="Center" ToolTip="识别模型已内置，图片和识别结果均在本机处理">
+     <StackPanel Orientation="Horizontal">
+      <TextBlock Text="&#xE72E;" Style="{StaticResource Ico}" Foreground="#087661" FontSize="12" Margin="0,0,5,0"/>
+      <TextBlock Text="离线运行  2.4" Foreground="#087661" FontSize="12"/>
+     </StackPanel>
+    </Border>
+    <Button DockPanel.Dock="Right" x:Name="Help" Style="{StaticResource Plain}" Margin="8,0,0,0">
+     <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Ico}" Text="&#xE897;"/><TextBlock Text="使用说明"/></StackPanel>
+    </Button>
+    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" x:Name="FileTools" Visibility="Collapsed">
+     <Button x:Name="Open" Padding="10,0" ToolTip="从电脑选择另一张图片  Ctrl+O">
+      <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Ico}" Text="&#xE8E5;"/><TextBlock Text="替换图片"/></StackPanel>
+     </Button>
+     <Button x:Name="Snip" Padding="9,0" Margin="7,0,0,0" ToolTip="收起窗口，拖动框选屏幕区域  Ctrl+Alt+S">
+      <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Ico}" Text="&#xE7A8;"/><TextBlock Text="直接截图"/></StackPanel>
+     </Button>
+     <Button x:Name="Paste" Margin="7,0,0,0" Padding="10,0" ToolTip="用剪贴板中的新图片替换当前图片  Ctrl+V">
+      <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Ico}" Text="&#xE77F;"/><TextBlock Text="粘贴新图"/></StackPanel>
+     </Button>
+     <Button x:Name="ClearImage" Margin="7,0,0,0" Padding="10,0" Foreground="#AA3C34" BorderBrush="#E9D2CE" ToolTip="清空本次图片和表格，保留电脑上的原文件  Ctrl+N">
+      <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Ico}" Text="&#xE74D;"/><TextBlock Text="清空图片"/></StackPanel>
+     </Button>
+     <Button x:Name="Save" Style="{StaticResource Main}" Margin="14,0,0,0" Padding="15,0" ToolTip="保存为 .xlsx  Ctrl+S">
+      <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Ico}" Text="&#xE896;"/><TextBlock x:Name="SaveLabel" Text="导出 Excel"/></StackPanel>
+     </Button>
+    </StackPanel>
+   </DockPanel>
+  </Border>
+  <DockPanel Grid.Row="1">
+   <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" x:Name="CaptureBar" Visibility="Collapsed" VerticalAlignment="Center" Margin="4,7,16,7">
+    <Image x:Name="CaptureThumb" Width="46" Height="31" Stretch="Uniform" Margin="0,0,8,0"/>
+    <TextBlock x:Name="CaptureSize" Style="{StaticResource Sub}" VerticalAlignment="Center" Margin="0,0,10,0" ToolTip="最近一次直接截图的原始尺寸"/>
+    <Button x:Name="SaveCapture" Style="{StaticResource Main}" Height="32" Padding="12,0" Content="保存截图 PNG" ToolTip="保存最近框选的完整截图  Ctrl+Shift+S"/>
+    <Button x:Name="ForgetCapture" Style="{StaticResource Plain}" Height="32" Padding="8,0" Margin="3,0,0,0" FontSize="18" Content="×" ToolTip="关闭保存入口，保留识别结果" AutomationProperties.Name="关闭截图保存入口"/>
+   </StackPanel>
+   <DockPanel x:Name="OutputTypes" Visibility="Collapsed" Margin="17,9,17,9">
+   <StackPanel Orientation="Horizontal">
+    <Button x:Name="AsExcel" Content="转 Excel" Height="32" FontSize="13" Padding="19,0"/>
+    <Button x:Name="AsText" Content="提取文字" Height="32" FontSize="13" Margin="7,0,0,0" Padding="19,0"/>
+    <Button x:Name="AsWord" Content="转 Word" Height="32" FontSize="13" Margin="7,0,0,0" Padding="19,0"/>
+   </StackPanel>
+   <TextBlock x:Name="ActiveHint" Style="{StaticResource Sub}" Margin="15,0,0,0" TextTrimming="CharacterEllipsis"/>
+   </DockPanel>
+  </DockPanel>
+  <Grid Grid.Row="2" x:Name="Welcome" Margin="32,23,32,4" MaxWidth="905" MaxHeight="530">
+   <Border Background="White" CornerRadius="18" BorderThickness="1" BorderBrush="#DCE7EA"/>
+   <Rectangle Margin="14" RadiusX="11" RadiusY="11" Stroke="#AED3C9" StrokeThickness="1.4" StrokeDashArray="5 5"/>
+   <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,0,0,2">
+    <Viewbox Width="198" Height="97" Margin="0,0,0,12">
+     <Canvas Width="248" Height="124">
+      <Ellipse Width="108" Height="108" Fill="#EBF4FA" Canvas.Top="10" Canvas.Left="0"/>
+      <Ellipse Width="108" Height="108" Fill="#E1F5EC" Canvas.Top="6" Canvas.Left="140"/>
+      <Border Canvas.Top="27" Canvas.Left="9" CornerRadius="10" Width="90" Height="72" Background="#FFFFFF" BorderBrush="#99B9CB" BorderThickness="2" RenderTransformOrigin=".5,.5">
+       <Border.RenderTransform><RotateTransform Angle="-8"/></Border.RenderTransform>
+       <Canvas Margin="8" ClipToBounds="True" Background="#E5F3FC">
+        <Ellipse Width="12" Height="12" Fill="#F3B858" Canvas.Top="8" Canvas.Left="46"/>
+        <Path Data="M 0,38 L 22,14 L 55,54 H0 Z" Fill="#5F9BBF"/>
+        <Path Data="M 18,53 L 49,25 L 72,43 V54 H18 Z" Fill="#99C9DD"/>
+       </Canvas>
+      </Border>
+      <Path Data="M109,62 H137 M130,55 L137,62 L130,69" Stroke="#278871" StrokeThickness="3" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+      <Border Canvas.Top="23" Canvas.Left="155" Width="82" Height="78" CornerRadius="9" Background="White" BorderBrush="#16846C" BorderThickness="2">
+       <Canvas Width="78" Height="74">
+        <Path Data="M0,18 V8 Q0,0 8,0 H70 Q78,0 78,8 V18 Z" Fill="#16846C"/>
+        <Path Data="M0,37 H78 M0,55 H78 M26,18 V74 M52,18 V74" Stroke="#94CABB" StrokeThickness="1.6"/>
+        <Rectangle Fill="#C3EAD9" Canvas.Top="38" Canvas.Left="27" Width="24" Height="16"/>
+        <Path Data="M9,9 H32" Stroke="White" StrokeThickness="3" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+       </Canvas>
+      </Border>
+      <Ellipse Canvas.Top="81" Canvas.Left="213" Width="32" Height="32" Fill="#0B8069" Stroke="White" StrokeThickness="3"/>
+      <Path Data="M222,97 L227,102 L236,92" Stroke="White" StrokeThickness="2.8" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+     </Canvas>
+    </Viewbox>
+    <TextBlock Text="从图片中提取文字与表格" FontWeight="DemiBold" FontSize="26" HorizontalAlignment="Center"/>
+    <TextBlock x:Name="WelcomeTip" Text="保留表格行列、合并区域和数字格式" Foreground="#57717A" HorizontalAlignment="Center" Margin="0,8,0,16" FontSize="14"/>
+    <Border Background="#EDF3F3" Padding="4" CornerRadius="9" HorizontalAlignment="Center" Margin="0,0,0,17">
+     <UniformGrid Rows="1" Columns="3">
+      <RadioButton x:Name="StartExcel" Style="{StaticResource Choice}" GroupName="OutputType" Content="转 Excel" IsChecked="True"/>
+      <RadioButton x:Name="StartText" Style="{StaticResource Choice}" GroupName="OutputType" Content="提取文字"/>
+      <RadioButton x:Name="StartWord" Style="{StaticResource Choice}" GroupName="OutputType" Content="转 Word"/>
+     </UniformGrid>
+    </Border>
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+     <Button x:Name="StartOpen" Style="{StaticResource Main}" Height="44" Width="151" FontSize="15" ToolTip="Ctrl+O">
+      <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Ico}" Text="&#xE8E5;" Margin="0,0,10,0" FontSize="17"/><TextBlock Text="选择图片"/></StackPanel>
+     </Button>
+     <Button x:Name="StartSnip" Height="44" Margin="12,0,0,0" Padding="19,0" FontSize="15" ToolTip="收起窗口，按住鼠标拖出截图区域  Ctrl+Alt+S">
+      <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Ico}" Text="&#xE7A8;" FontSize="17"/><TextBlock Text="直接截图"/></StackPanel>
+     </Button>
+     <Button x:Name="StartPaste" Height="44" Margin="12,0,0,0" Padding="18,0">
+      <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Ico}" Text="&#xE77F;"/><TextBlock Text="粘贴截图"/><TextBlock Text="Ctrl+V" FontSize="12" Foreground="#637E86" Margin="10,0,0,0" VerticalAlignment="Center"/></StackPanel>
+     </Button>
+    </StackPanel>
+    <TextBlock Text="支持拖入 PNG、JPG、BMP、TIFF 等图片" Style="{StaticResource Sub}" HorizontalAlignment="Center" Margin="0,11,0,4"/>
+    <Button x:Name="Demo" Style="{StaticResource Plain}" Foreground="#087661" Margin="0,2,0,0" HorizontalAlignment="Center">
+     <StackPanel Orientation="Horizontal"><TextBlock Text="用示例图片试一试"/><TextBlock Style="{StaticResource Ico}" Text="&#xE72A;" FontSize="12" Margin="6,0,0,0"/></StackPanel>
+    </Button>
+   </StackPanel>
+  </Grid>
+  <Grid Grid.Row="2" x:Name="Workspace" Margin="17,0,17,0" Visibility="Collapsed">
+   <Grid.ColumnDefinitions><ColumnDefinition Width="45*" MinWidth="332"/><ColumnDefinition Width="14"/><ColumnDefinition Width="55*" MinWidth="425"/></Grid.ColumnDefinitions>
+   <Border Style="{StaticResource Pane}">
+    <Grid>
+     <Grid.RowDefinitions><RowDefinition Height="48"/><RowDefinition Height="41"/><RowDefinition Height="*"/><RowDefinition Height="45"/></Grid.RowDefinitions>
+     <DockPanel Margin="14,0">
+      <TextBlock Text="原图" VerticalAlignment="Center" FontSize="16" FontWeight="DemiBold" Margin="0,0,12,0"/>
+      <Button DockPanel.Dock="Right" x:Name="Restore" Content="整张原图 ▾" Style="{StaticResource Plain}" ToolTip="从完整原图重新框选、校正或识别"/>
+      <TextBlock x:Name="FileName" Style="{StaticResource Sub}" TextTrimming="CharacterEllipsis"/>
+     </DockPanel>
+     <Border Grid.Row="1" Background="#F7F9FA" BorderThickness="0,1" BorderBrush="#E3EBED" Padding="6,0">
+      <Grid>
+       <StackPanel Orientation="Horizontal" x:Name="PhotoTools">
+        <Button x:Name="Crop" Style="{StaticResource Plain}" ToolTip="在原图上拖出表格范围"><StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Ico}" Text="&#xE7A8;" FontSize="13"/><TextBlock Text="框选"/></StackPanel></Button>
+        <Button x:Name="Rotate" Style="{StaticResource Plain}" ToolTip="顺时针旋转 90°"><StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Ico}" Text="&#xE7AD;" FontSize="13"/><TextBlock Text="旋转"/></StackPanel></Button>
+        <Button x:Name="Perspective" Content="校正" Style="{StaticResource Plain}" ToolTip="拖动四个角点，把斜拍的表格拉正"/>
+        <Button x:Name="Adjust" Content="调整行列" Style="{StaticResource Plain}" Foreground="#087661" ToolTip="在原图上手动添加、移动或删除分隔线"/>
+        <Button x:Name="Retry" Style="{StaticResource Plain}" Content="重新识别 ▾" ToolTip="选择自动识别或按文字重新排列"/>
+       </StackPanel>
+       <StackPanel Orientation="Horizontal" x:Name="LineTools" Visibility="Collapsed">
+        <RadioButton x:Name="Cols" Content="分列" GroupName="line" IsChecked="True" VerticalAlignment="Center" Margin="6,0,12,0"/>
+        <RadioButton x:Name="Rows" Content="分行" GroupName="line" VerticalAlignment="Center" Margin="0,0,12,0"/>
+        <Button x:Name="SetCounts" Style="{StaticResource Plain}" Content="数量" ToolTip="按指定行列数调整分隔线"/>
+        <Button x:Name="ClearLines" Style="{StaticResource Plain}" Content="清空"/>
+        <Button x:Name="CancelLines" Style="{StaticResource Plain}" Content="取消"/>
+        <Button x:Name="ApplyLines" Content="应用" Style="{StaticResource Main}" Height="29" Padding="11,0" FontSize="13"/>
+       </StackPanel>
+       <DockPanel x:Name="CropTools" Visibility="Collapsed">
+        <Button DockPanel.Dock="Right" x:Name="CancelCrop" Content="取消" Style="{StaticResource Plain}"/>
+        <TextBlock Text="拖动鼠标框选表格，松开后识别" Foreground="#087661" VerticalAlignment="Center" Margin="9,0,0,0" FontSize="13"/>
+       </DockPanel>
+       <DockPanel x:Name="CornerTools" Visibility="Collapsed">
+        <Button x:Name="ApplyCorners" DockPanel.Dock="Right" Content="应用" Style="{StaticResource Main}" Height="29" Padding="11,0" FontSize="13"/>
+        <Button x:Name="CancelCorners" DockPanel.Dock="Right" Content="取消" Style="{StaticResource Plain}" Margin="0,0,5,0"/>
+        <TextBlock Text="将圆点拖到表格四角" Foreground="#087661" VerticalAlignment="Center" Margin="9,0,0,0" FontSize="13"/>
+       </DockPanel>
+      </Grid>
+     </Border>
+     <ScrollViewer Grid.Row="2" x:Name="Viewer" Background="#EAEEF1" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Focusable="False">
+      <Grid x:Name="Frame" Margin="12" HorizontalAlignment="Center" VerticalAlignment="Center" ClipToBounds="True">
+       <Image x:Name="Photo" Stretch="Fill" RenderOptions.BitmapScalingMode="HighQuality"/>
+       <Canvas x:Name="Overlay" Background="Transparent" ClipToBounds="True"/>
+      </Grid>
+     </ScrollViewer>
+     <DockPanel Grid.Row="3" Margin="11,0" LastChildFill="True">
+      <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+       <Button x:Name="Minus" Content="−" FontSize="19" Width="30" Style="{StaticResource Plain}" Padding="0" ToolTip="缩小"/>
+       <TextBlock x:Name="Scale" Style="{StaticResource Sub}" Width="53" TextAlignment="Center"/>
+       <Button x:Name="Plus" Content="+" FontSize="18" Width="30" Style="{StaticResource Plain}" Padding="0" ToolTip="放大"/>
+       <Button x:Name="Fit" Content="适应" Style="{StaticResource Plain}"/>
+      </StackPanel>
+      <TextBlock x:Name="Dimension" Style="{StaticResource Sub}" TextTrimming="CharacterEllipsis"/>
+     </DockPanel>
+    </Grid>
+   </Border>
+   <GridSplitter Grid.Column="1" Background="Transparent" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" ResizeBehavior="PreviousAndNext" ResizeDirection="Columns" Width="14"/>
+   <Border Grid.Column="2" Style="{StaticResource Pane}" x:Name="OutputPane">
+    <Grid>
+     <Grid.RowDefinitions><RowDefinition Height="48"/><RowDefinition Height="41"/><RowDefinition Height="*"/><RowDefinition Height="46"/><RowDefinition Height="45"/></Grid.RowDefinitions>
+     <DockPanel Margin="14,0,10,0">
+      <TextBlock Text="识别结果" FontSize="16" FontWeight="DemiBold" VerticalAlignment="Center" Margin="0,0,11,0"/>
+      <Button x:Name="Copy" DockPanel.Dock="Right" Style="{StaticResource Plain}" Foreground="#087661" ToolTip="复制全部，可直接粘贴到 Excel 或 WPS"><StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Ico}" Text="&#xE8C8;" FontSize="14"/><TextBlock Text="复制表格"/></StackPanel></Button>
+      <Button DockPanel.Dock="Right" x:Name="PageView" Style="{StaticResource Plain}" Content="排版预览" ToolTip="查看原图排版效果和合并区域"/>
+      <TextBlock x:Name="Summary" Style="{StaticResource Sub}" TextTrimming="CharacterEllipsis"/>
+     </DockPanel>
+     <Border Grid.Row="1" Background="#F7F9FA" BorderBrush="#E3EBED" BorderThickness="0,1" Padding="6,0">
+      <DockPanel LastChildFill="False">
+       <Button x:Name="Modify" Content="行列操作  ▾" Style="{StaticResource Plain}" ToolTip="精细识别选中格、合并拆分或增删行列，也可点右键"/>
+       <Button x:Name="Undo" Style="{StaticResource Plain}" ToolTip="撤销  Ctrl+Z"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE7A7;" Style="{StaticResource Ico}" FontSize="13"/><TextBlock Text="撤销"/></StackPanel></Button>
+       <Button x:Name="Redo" Style="{StaticResource Plain}" ToolTip="重做  Ctrl+Y"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE7A6;" Style="{StaticResource Ico}" FontSize="13"/><TextBlock Text="重做"/></StackPanel></Button>
+       <Button x:Name="Review" DockPanel.Dock="Right" Foreground="#925208" Background="#FFF2CB" Content="待核对" Style="{StaticResource Plain}" ToolTip="定位疑似漏字或识别不准的地方，右键可重读选中格"/>
+      </DockPanel>
+     </Border>
+     <DataGrid x:Name="Result" Grid.Row="2" BorderThickness="0" Background="White" RowBackground="White" AlternatingRowBackground="#FBFCFD"
+      HorizontalGridLinesBrush="#E1E9EB" VerticalGridLinesBrush="#E1E9EB" HeadersVisibility="All" RowHeaderWidth="37"
+      AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False" CanUserSortColumns="False" CanUserReorderColumns="False" CanUserResizeRows="True"
+      IsReadOnly="False" SelectionUnit="Cell" SelectionMode="Extended" ClipboardCopyMode="ExcludeHeader"
+      EnableColumnVirtualization="True" EnableRowVirtualization="True" MinColumnWidth="47" ColumnWidth="Auto" GridLinesVisibility="All"/>
+     <Border Grid.Row="3" BorderBrush="#DDE8EA" BorderThickness="0,1,0,0" Padding="13,0,8,0">
+      <DockPanel LastChildFill="True" VerticalAlignment="Center">
+       <TextBlock Text="文件名" Style="{StaticResource Sub}" Margin="0,0,10,0"/>
+       <Button x:Name="AutoName" DockPanel.Dock="Right" Content="自动命名" Style="{StaticResource Plain}" Foreground="#087661" Margin="6,0,0,0" ToolTip="根据原图文件名或表格标题重新命名，无法确定时使用当天日期"/>
+       <Border Background="#F8FAFB" BorderBrush="#CADADF" BorderThickness="1" CornerRadius="5" Padding="8,0" Height="31">
+        <DockPanel>
+         <TextBlock DockPanel.Dock="Right" Text=".xlsx" VerticalAlignment="Center" FontSize="13" Foreground="#5C737D" Margin="7,0,0,0"/>
+         <TextBox x:Name="ExportName" AutomationProperties.Name="导出文件名" FontSize="14" Foreground="#192F39" BorderThickness="0" Background="Transparent" Padding="0" VerticalContentAlignment="Center" MaxLength="96" ToolTip="可在这里改名，无需输入扩展名。按 Ctrl+S 导出 Excel。"/>
+        </DockPanel>
+       </Border>
+      </DockPanel>
+     </Border>
+     <Border Grid.Row="4" BorderBrush="#DDE8EA" BorderThickness="0,1,0,0" Padding="13,0,8,0">
+      <DockPanel LastChildFill="False">
+       <CheckBox x:Name="OriginalFormat" Content="按原图排版" IsChecked="True" ToolTip="按照片中的表格保留相对列宽、行高、合并区域和居中方式"/>
+       <CheckBox x:Name="Header" Visibility="Collapsed" Margin="9,0,0,0" Content="首行作表头" IsChecked="True" ToolTip="Excel 中突出显示并冻结首行"/>
+       <CheckBox x:Name="AllText" Content="全按文本" Margin="12,0,0,0" ToolTip="勾选后，所有单元格在 Excel 中均保留文本格式"/>
+       <Button DockPanel.Dock="Right" x:Name="Csv" Content="导出 CSV" Style="{StaticResource Plain}" ToolTip="导出为 UTF-8 文本文件"/>
+      </DockPanel>
+     </Border>
+    </Grid>
+   </Border>
+  </Grid>
+  <Grid Grid.Row="2" x:Name="DocumentArea" Margin="17,0,17,0" Visibility="Collapsed">
+   <Grid.ColumnDefinitions><ColumnDefinition Width="45*" MinWidth="310"/><ColumnDefinition Width="14"/><ColumnDefinition Width="55*" MinWidth="440"/></Grid.ColumnDefinitions>
+   <Border Style="{StaticResource Pane}">
+    <Grid>
+     <Grid.RowDefinitions><RowDefinition Height="48"/><RowDefinition Height="*"/><RowDefinition Height="42"/></Grid.RowDefinitions>
+     <DockPanel Margin="15,0,8,0">
+      <TextBlock Text="图片" VerticalAlignment="Center" FontSize="16" FontWeight="DemiBold" Margin="0,0,12,0"/>
+      <Button DockPanel.Dock="Right" x:Name="DocZoom" Content="原始大小" Style="{StaticResource Plain}"/>
+      <TextBlock x:Name="DocImageName" Style="{StaticResource Sub}" TextTrimming="CharacterEllipsis"/>
+     </DockPanel>
+     <ScrollViewer Grid.Row="1" x:Name="DocViewer" Background="#EAEEF1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Disabled" Padding="10" Focusable="False">
+      <Image x:Name="DocPhoto" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"/>
+     </ScrollViewer>
+     <DockPanel Grid.Row="2" Margin="14,0,7,0">
+      <Button DockPanel.Dock="Right" x:Name="DocRotate" Content="旋转 90°" Style="{StaticResource Plain}" ToolTip="顺时针旋转整张图片并重新识别"/>
+      <TextBlock x:Name="DocSize" Style="{StaticResource Sub}" TextTrimming="CharacterEllipsis"/>
+     </DockPanel>
+    </Grid>
+   </Border>
+   <GridSplitter Grid.Column="1" Background="Transparent" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" ResizeBehavior="PreviousAndNext" ResizeDirection="Columns" Width="14"/>
+   <Border Grid.Column="2" Style="{StaticResource Pane}">
+    <Grid>
+     <Grid.RowDefinitions><RowDefinition Height="48"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="48"/><RowDefinition Height="55"/></Grid.RowDefinitions>
+     <DockPanel Margin="14,0,9,0">
+      <TextBlock x:Name="DocHeading" Text="提取的文字" FontSize="16" FontWeight="DemiBold" Margin="0,0,10,0" VerticalAlignment="Center"/>
+      <Button x:Name="CopyText" DockPanel.Dock="Right" Style="{StaticResource Plain}" Foreground="#087661" Content="复制全部" ToolTip="按阅读顺序复制纯文字，列之间用制表符分隔"/>
+      <Button x:Name="DocReread" DockPanel.Dock="Right" Style="{StaticResource Plain}" Content="全文重读" ToolTip="忽略表格线，按整张图片重读文字"/>
+      <TextBlock x:Name="DocStats" Style="{StaticResource Sub}" TextTrimming="CharacterEllipsis"/>
+     </DockPanel>
+     <Border Grid.Row="1" Background="#F2F7F7" Padding="14,9" BorderThickness="0,1" BorderBrush="#E0EAE9">
+      <TextBlock x:Name="DocNote" FontSize="13" Foreground="#40615F" TextWrapping="Wrap"/>
+     </Border>
+     <TextBox Grid.Row="2" x:Name="DocText" BorderThickness="0" Padding="14,12" FontSize="15" Foreground="#193739" TextBlock.LineHeight="25" AcceptsReturn="True" AcceptsTab="True" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" TextWrapping="Wrap" SelectionBrush="#37A895" AutomationProperties.Name="识别文字编辑框"/>
+     <DockPanel Grid.Row="3" Margin="14,3,14,4">
+      <TextBlock Text="文件名" Style="{StaticResource Sub}" Margin="0,0,10,0"/>
+      <Border Background="#F8FAFB" BorderBrush="#CADADF" BorderThickness="1" CornerRadius="5" Height="33" Padding="8,0">
+       <DockPanel>
+        <TextBlock DockPanel.Dock="Right" x:Name="DocExtension" Text=".docx" Style="{StaticResource Sub}" Margin="8,0,0,0"/>
+        <TextBox x:Name="DocName" MaxLength="96" VerticalContentAlignment="Center" BorderThickness="0" Background="Transparent" AutomationProperties.Name="文档文件名" ToolTip="不需要输入扩展名"/>
+       </DockPanel>
+      </Border>
+     </DockPanel>
+     <DockPanel Grid.Row="4" Margin="14,0,14,8" VerticalAlignment="Center">
+      <Button x:Name="SaveWord" Content="导出 Word" Style="{StaticResource Main}" DockPanel.Dock="Right" Padding="13,0" Margin="9,0,0,0"/>
+      <Button x:Name="SaveText" Content="保存 TXT" DockPanel.Dock="Right" Padding="12,0"/>
+      <ComboBox x:Name="WordStyle" Height="32" FontSize="13" Padding="9,5" VerticalContentAlignment="Center" MaxWidth="205" HorizontalAlignment="Left" SelectedIndex="0" AutomationProperties.Name="Word 排版方式">
+       <ComboBoxItem Content="Word · 可编辑无底色"/>
+       <ComboBoxItem Content="Word · 仅原图保真"/>
+      </ComboBox>
+     </DockPanel>
+    </Grid>
+   </Border>
+  </Grid>
+  <DockPanel Grid.Row="3" Margin="23,0" VerticalAlignment="Center">
+   <TextBlock x:Name="FootRight" DockPanel.Dock="Right" Style="{StaticResource Sub}" Text="本机离线处理，无需安装 Office" Margin="12,0,0,0"/>
+   <TextBlock x:Name="Status" Text="可直接拖入图片，也可按 Ctrl + V 粘贴" Style="{StaticResource Sub}" TextTrimming="CharacterEllipsis"/>
+  </DockPanel>
+  <Grid x:Name="Busy" Grid.RowSpan="4" Visibility="Collapsed" Background="#5C182C38" KeyboardNavigation.TabNavigation="Cycle">
+   <Border Style="{StaticResource Pane}" Padding="26,24,26,20" HorizontalAlignment="Center" VerticalAlignment="Center" Width="454">
+    <StackPanel>
+     <TextBlock Text="正在本机识别" FontWeight="DemiBold" FontSize="18"/>
+     <ProgressBar x:Name="Progress" Height="6" Foreground="#0A8F72" Background="#E5EFED" BorderThickness="0" Margin="0,18,0,12"/>
+     <DockPanel><Button x:Name="Stop" Content="取消识别" DockPanel.Dock="Right" Style="{StaticResource Plain}" ToolTip="取消本次操作并返回  Esc"/><TextBlock x:Name="Stage" Style="{StaticResource Sub}" TextTrimming="CharacterEllipsis"/></DockPanel>
+     <Border x:Name="BusyCaptureBar" Visibility="Collapsed" CornerRadius="7" Background="#ECF6F2" Padding="10,8" Margin="0,9,0,0">
+      <DockPanel>
+       <Button x:Name="BusySaveCapture" DockPanel.Dock="Right" Style="{StaticResource Main}" Height="32" Padding="12,0" Content="保存截图 PNG" ToolTip="识别时也可直接保存  Ctrl+Shift+S"/>
+       <Image x:Name="BusyCaptureThumb" Width="46" Height="31" Stretch="Uniform" Margin="0,0,8,0"/>
+       <TextBlock x:Name="BusyCaptureSize" Style="{StaticResource Sub}" TextTrimming="CharacterEllipsis"/>
+      </DockPanel>
+     </Border>
+     <UniformGrid Rows="1" Columns="4" Margin="0,12,0,0">
+      <Button x:Name="BusyOpen" Padding="4,0" Margin="0,0,4,0" Content="替换图片" ToolTip="停止本次识别，重新选择图片  Ctrl+O"/>
+      <Button x:Name="BusySnip" Padding="3,0" Margin="3,0" Content="直接截图" ToolTip="停止本次识别，重新截图"/>
+      <Button x:Name="BusyPaste" Padding="4,0" Margin="4,0" Content="粘贴新图" ToolTip="停止本次识别，换成新的截图  Ctrl+V"/>
+      <Button x:Name="BusyClear" Padding="4,0" Margin="4,0,0,0" Content="清空图片" Foreground="#AA3C34" BorderBrush="#E9D2CE" ToolTip="停止识别并返回首页，保留原文件  Ctrl+N"/>
+     </UniformGrid>
+    </StackPanel>
+   </Border>
+  </Grid>
+  <Border Grid.RowSpan="4" Visibility="Collapsed" x:Name="DropHint" Background="#F0E0F6F0" BorderBrush="#139176" BorderThickness="3" IsHitTestVisible="False">
+   <TextBlock x:Name="DropText" Text="松开鼠标，开始识别图片" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="22" FontWeight="DemiBold" Foreground="#096855"/>
+  </Border>
+ </Grid>
+</Window>
+
