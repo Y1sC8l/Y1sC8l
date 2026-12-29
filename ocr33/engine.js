@@ -422,6 +422,26 @@ function DarkLine(u,v,vertical,delta){
  let q=vertical?u*W+v:v*W+u,side=vertical?delta:delta*W,z=G[q],a=G[q-side]-z,b=G[q+side]-z;
  return neg?min(-a,-b):min(a,b);
 }
+// Capturing a tab can shift a divider's gray level when the fill changes
+// from a colored header to white. Check for a narrow continuous ridge along
+// the known axis before joining two cells. Do not infer a line from text alone.
+function localDivider(vertical,pos,first,last){
+ const span=last-first;
+ if(span<12)return false;
+ const skip=max(2,min(5,floor(span/12))),n=span-2*skip;
+ const band=max(2,Math.ceil(n*.2)),delta=max(2,min(4,Math.round(min(W,H)/250)));
+ for(let shift of [0,-1,1]){
+   let hit=0,start=0,end=0;
+   for(let j=0;j<n;j++){
+     const u=first+skip+j;
+     if(DarkLine(u,pos+shift,vertical,delta)>=14){
+       hit++;if(j<band)start++;if(j>=n-band)end++;
+     }
+   }
+   if(hit>=(shift ? .92 : .8)*n && start>=.65*band && end>=.65*band)return true;
+ }
+ return false;
+}
 function Strength(vertical,pos,first,last,width,flexible){
  let len=last-first;if(len<5)return 1;
  if(flexible&&(vertical?m.extraX:m.extraY)&&(vertical?m.extraX:m.extraY).includes(pos))return 1;
@@ -440,7 +460,7 @@ function Strength(vertical,pos,first,last,width,flexible){
    }
    if(take>=4){
     if(nearby/take>=.67&&interior/take>=2||pencil/take>=.73||score/take>=5&&seen/take>=.57||quiet/take>=.70&&score/take>1)return .92;
-    if(score/take<3||seen/take<.33)return .06;
+    if(score/take<3||seen/take<.33)return m.flat&&localDivider(vertical,pos,first,last) ? .92 : .06;
    }
  }
  if(m.flat&&m.vx&&m.hy&&flexible){
@@ -451,7 +471,7 @@ function Strength(vertical,pos,first,last,width,flexible){
    }
    let agreement=found/max(1,total);
    if(agreement>.79)return agreement;
-   if(agreement<.3)return agreement;
+   if(agreement<.3)return localDivider(vertical,pos,first,last) ? .92 : agreement;
  }
  let edge=false,reach=max(2,min(5,floor(len/14)));
  let border=max(1,min(6,floor(len/17))),step=max(1,floor(len/440)),count=0,hit=0,left=0,right=0,ln=0,rn=0,delta=max(2,min(7,width+1));

@@ -4,7 +4,7 @@ import json, socket, shutil, os
 from playwright.sync_api import sync_playwright
 import base64,zipfile
 folder=Path('samples33').resolve()
-target=Path('deliverable/ImageDocs-3.3.html').resolve()
+target=Path('deliverable/ImageDocs-3.3.1.html').resolve()
 assert set(n for i,n in socket.if_nameindex())=={'lo'}
 with sync_playwright() as p:
     browser=p.chromium.launch(executable_path=shutil.which("google-chrome"),headless=True,args=['--disable-background-networking','--disable-sync','--no-first-run','--auto-select-tab-capture-source-by-title=FictionalScreen32','--enable-usermedia-screen-capturing'])
@@ -92,6 +92,11 @@ with sync_playwright() as p:
         page.locator('#clearImage').click()
         page.wait_for_selector('#start',state='visible')
         mode('excel',True)
+        choose('replay');save('replay.xlsx')
+        print('REPLAY last run',page.locator('#sheet tbody').inner_text()[:160])
+        page.locator('#clearImage').click()
+        page.wait_for_selector('#start',state='visible')
+        mode('excel',True)
         # Capture a cloud browser tab containing only the invented table.
         demo=ctx.new_page()
         png=base64.b64encode((folder/'grid.png').read_bytes()).decode('ascii')
@@ -162,6 +167,7 @@ with sync_playwright() as p:
         print('CLOUD PNG before, after and keyboard pixel-identical')
         save('cropped.xlsx')
         assert page.locator('#sheet tbody tr').count()==6
+        print('LIVE grid',page.locator('#sheet tbody').inner_text()[:160])
         assert page.locator('#sheet tbody td').count()==21
         assert '胶带' in page.locator('#sheet tbody').inner_text()
         page.locator('#clearImage').click()

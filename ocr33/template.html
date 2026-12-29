@@ -6,7 +6,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob:; worker-src blob:; child-src blob:; connect-src blob:; media-src blob:; img-src data: blob:; style-src 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none';">
 <meta name="referrer" content="no-referrer">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect rx='9' width='36' height='36' fill='%23097964'/%3E%3Cpath d='M7 8H29V28H7ZM7 14H29M7 21H29M15 14V28' fill='none' stroke='white' stroke-width='2'/%3E%3C/svg%3E">
-<title>图片转 Excel、文字与 Word · 跨平台离线版 3.3</title>
+<title>图片转 Excel、文字与 Word · 跨平台离线版 3.3.1</title>
 <style>:root{--ink:#16312e;--green:#087860;--light:#e6f5ee;--bg:#f3f6f6;--edge:#dbe4e4;--muted:#59716f;--hover:#eff7f4;--bar:68px;--foot:39px}
 *{box-sizing:border-box}html,body{height:100%;margin:0}body{background:var(--bg);color:var(--ink);font:14px/1.5 "Microsoft YaHei UI","Noto Sans CJK SC","PingFang SC","WenQuanYi Micro Hei",sans-serif;display:flex;flex-direction:column}
 [hidden]{display:none!important}svg{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
@@ -161,7 +161,7 @@ td textarea{position:absolute;inset:0;width:100%;height:100%;resize:none;border:
 <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
 </svg>
 <header>
- <div class="brand"><span class="logo"><svg><use href="#i-brand"/></svg></span><b>图片转文档</b><span class="version">离线版 3.3</span></div>
+ <div class="brand"><span class="logo"><svg><use href="#i-brand"/></svg></span><b>图片转文档</b><span class="version">离线版 3.3.1</span></div>
  <div class="topActions" id="topActions" hidden>
   <button id="saveCapture" hidden><svg><use href="#i-down"/></svg>保存截图 PNG</button>
   <button id="snapNew" title="重新选择窗口或屏幕并截图"><svg><use href="#i-snap"/></svg>直接截图</button>
@@ -785,8 +785,18 @@ function WordKit(common,output){
     if(left(q)>lower+h*.9&&left(q)>left(p)+h*.68&&!bullet.test(a.v))return false;
     if(left(q)<left(p)-3.4*h||left(q)>left(p)+3.2*h)return false;
     const endStop=/[。！？!?：:；;…][）”’」』】"]?\s*$|[A-Za-z0-9]\.\s*$/.test(a.v);
-    if(endStop)return false;
     const full=right(p)>=margin-Math.max(h*1.9,width*.07);
+    // A full line can end in punctuation inside a paragraph. Require independent
+    // layout evidence so short standalone sentences and list entries stay separate.
+    if(endStop){
+      const indent=left(p)-left(q);
+      const returnsToBody=indent>=.78*h&&indent<=3.35*h&&Math.abs(left(q)-lower)<.74*h;
+      const reachesEdge=right(p)>=maxRight-1.25*h && p[2]>=10*h &&
+        (!pageW||p[2]>=.64*pageW&&pageW-right(p)<=Math.max(.16*pageW,3.5*h));
+      const repeatedEdge=measurements.some(s=>s!==p&&Math.abs(right(s)-right(p))<.95*h&&s[2]>=10*h);
+      if(!/[。！？!?\.][）”’」』】"]?\s*$/.test(a.v)||!full||!reachesEdge||
+         step>1.03*h||bullet.test(a.v)||(!returnsToBody&&!(repeatedEdge&&Math.abs(indent)<.58*h)))return false;
+    }
     const dangling=/[，、,（(“「《]$/.test(a.v)||/^[，。、；：！？）”」》]/.test(b.v);
     if(!full&&!dangling)return false;
     if(p[2]<Math.max(3.5*h,.47*width)&&!dangling)return false;

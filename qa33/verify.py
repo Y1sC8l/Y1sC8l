@@ -59,5 +59,7 @@ for f in sorted(folder.glob('*.txt')):
     print('TEXT',f.name,f.read_text(encoding='utf-8-sig')[:140].replace('\n',' | '))
 for f in ['grid.docx','grid.xlsx','flow.docx','period.docx','dark.docx','list.docx','notice.docx','photo.docx','notice.txt','grid.txt']:
     check((folder/f).exists(),'missing '+f)
+if os.name!='nt':
+    for f in ('replay.xlsx','cropped.xlsx'):check((folder/f).exists(),'missing '+f)
 print('CHECKS needing attention',errors)
 if errors:raise SystemExit(1)

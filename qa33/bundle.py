@@ -30,7 +30,7 @@ else:
     def read(f):
         return (base/'ocr33'/f).read_text(encoding='utf-8-sig').replace('\r\n','\n').rstrip('\n').encode('utf-8')
     head,tail=read('template.html').split(b'<!--RESOURCES-->')
-    target=out/'ImageDocs-3.3.html'
+    target=out/'ImageDocs-3.3.1.html'
     with target.open('wb') as dst:
         dst.write(head)
         dst.write(segment('ort-library')+b'\n')
