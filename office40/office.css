@@ -1,0 +1,79 @@
+body.oActive{overflow:hidden}body.oActive>header,body.oActive>main,body.oActive>footer{display:none!important}
+#oDesk{--o:#126956;--i:#172e32;--line:#dae5e3;position:fixed;inset:0;z-index:800;color:var(--i);background:#f4f7f7;overflow:auto;font-size:14px;isolation:isolate}
+#oDesk *{box-sizing:border-box}#oDesk button{font-size:14px;text-align:center;white-space:normal;line-height:1.4;transition:background .15s ease,box-shadow .15s ease,border-color .15s ease;cursor:pointer}
+#oDesk svg{width:21px;height:21px;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:1.7}
+#oDesk .oHead{position:sticky;top:0;z-index:7;background:rgba(255,255,255,.97);border-bottom:1px solid var(--line)}
+#oDesk .oHead>div{max-width:1256px;min-height:70px;margin:auto;padding:10px 36px;display:flex;align-items:center;gap:18px}
+#oDesk .oBrand{font-size:20px;font-weight:700;letter-spacing:1px;gap:11px;padding:0;border:none;background:none;color:#102f2f}
+#oDesk .oBrand svg{width:38px;height:38px;background:#0a705c;color:white;padding:7px;border-radius:12px;box-shadow:0 4px 8px #0d685614}
+#oDesk .oBrand small{font:bold 11px/1.5 system-ui;letter-spacing:0;color:#43766c;background:#eaf4f1;border-radius:6px;padding:2px 6px}
+#oDesk .oShield{display:inline-flex;align-items:center;gap:6px;color:var(--o);font-size:13px}
+#oDesk .oShield svg{width:17px;height:17px}
+#oDesk .oSearch{margin-left:auto;display:flex;align-items:center;gap:8px;width:min(29vw,300px);padding:0 12px;border:1px solid #d9e5e2;border-radius:9px;background:#f8faf9;color:#708684}
+#oDesk .oSearch:focus-within{outline:2px solid #97c7bb}
+#oDesk .oSearch input{border:0;width:100%;min-width:0;padding:9px 0;outline:0;background:none;font-size:14px}
+#oDesk .oSearch svg{width:18px}#oDesk .oSearch kbd{background:white;border:1px solid var(--line);padding:0 6px;border-radius:4px}
+#oDesk .oWrap{max-width:1256px;margin:auto;padding:24px 36px 80px}
+#oDesk .oHero{display:flex;gap:22px;align-items:center;background:#103f3b;color:#fff;border-radius:19px;position:relative;padding:27px 32px;overflow:hidden}
+#oDesk .oHero>div{z-index:1;position:relative}#oDesk .oHero strong{font-size:25px;letter-spacing:.6px}#oDesk .oHero p{margin:5px 0 19px;color:#c4ded9;line-height:1.7}
+#oDesk .oShort{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#oDesk .oShort button{color:#18483e;background:white;border-color:white;border-radius:10px;font-weight:600;min-height:43px;padding:8px 16px;gap:9px}
+#oDesk .oShort button:hover{background:#dff9f4;border-color:#dff9f4}
+#oDesk .oShort button:first-child{background:#f9d38c;border-color:#f9d38c;color:#402e0b}
+#oDesk .oShort button:first-child:hover{background:#ffe5b4}
+#oDesk .oShort button svg{width:19px;height:19px}
+#oDesk svg.oArt{width:315px;height:191px;position:absolute;right:3%;bottom:-3px;pointer-events:none}
+#oDesk .oNav{display:flex;align-items:center;gap:8px;margin:23px 0 15px;flex-wrap:wrap}
+#oDesk .oNav button{padding:7px 15px;min-height:34px;border:0;color:#475e60;background:none;font-weight:500}
+#oDesk .oNav button:hover{background:#e7eeeb}#oDesk .oNav button[aria-pressed=true]{background:#dcefe9;color:#106552;font-weight:bold}
+#oDesk .oNav small{margin-left:auto;font-size:13px;color:#617978}
+#oDesk .oTiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+#oDesk .oTile{padding:18px 18px 17px;min-width:0;text-align:left;display:flex;align-items:flex-start;justify-content:flex-start;background:white;flex-direction:column;gap:6px;border:1px solid #dce6e5;border-radius:14px;color:var(--i);position:relative;box-shadow:0 2px 3px #0c3b3003}
+#oDesk .oTile:hover{border-color:#8dbdb2;box-shadow:0 5px 15px #1843380d}
+#oDesk .oTile b{font-size:16px;line-height:1.45;display:flex;align-items:center;gap:11px;font-weight:620;margin:0 0 4px}
+#oDesk .oTile small{color:#546d6c;line-height:1.65;font-size:13px}
+#oDesk .oIcon{display:inline-flex;align-items:center;justify-content:center;height:38px;width:38px;border-radius:11px;flex-shrink:0}
+#oDesk .oTile>svg{position:absolute;right:14px;top:28px;width:15px;height:15px;color:#8ca6a1}
+#oDesk .oBottom{display:flex;gap:18px;align-items:center;justify-content:center;margin:21px 0 0;color:#627b79;font-size:12px}
+#oDesk .oBottom button{color:var(--o);background:transparent;border:none;font-size:12px;padding:0 5px}
+#oDesk .oTitle{display:flex;align-items:center;gap:13px;margin:0 0 18px}
+#oDesk .oTitle h2{margin:0;font-size:22px;font-weight:650;line-height:1.4}
+#oDesk .oTitle p{margin:3px 0 0;color:#55706e;font-size:14px}
+#oDesk .oTitle button{margin-right:6px}
+#oDesk .oTitle .oIcon{height:46px;width:46px}
+#oDesk .oTitle svg{width:23px;height:23px}
+#oDesk .panel{display:block;overflow:visible;min-height:auto;min-width:0;border-radius:15px;background:white;border:1px solid var(--line);padding:23px;margin:0 0 16px;box-shadow:0 3px 10px #18352f03}
+#oDesk .row{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin:14px 0}
+#oDesk .row:first-child{margin-top:0}#oDesk .row:last-child{margin-bottom:0}
+#oDesk label{font-weight:500;line-height:1.75}
+#oDesk input:not([type=checkbox],[type=radio],[type=color],[type=range],[type=file],[type=search]),#oDesk select,#oDesk textarea{border:1px solid #c8d8d5;background:#fff;padding:8px 11px;min-height:39px;border-radius:8px;font:inherit;max-width:100%;color:#172f30}
+#oDesk input[type=file]{display:block;max-width:100%;background:#f7faf9;padding:11px;border:1px dashed #b2cbc6;border-radius:9px;color:#506866}
+#oDesk input::file-selector-button{padding:7px 14px;margin-right:10px;border-radius:6px;background:white;border:1px solid #cfdcda;color:#165c4c;cursor:pointer}
+#oDesk textarea{width:100%;min-height:125px;resize:vertical;line-height:1.7}
+#oDesk button.primary{background:#0b735c;color:white;font-weight:600;padding:9px 20px;border:1px solid #0b735c;min-height:40px;border-radius:9px}
+#oDesk button.primary:hover{background:#065944}
+#oDesk .hint{display:block;color:#55716f;line-height:1.75;font-size:13px;margin:10px 0;white-space:pre-line}
+#oDesk .preview{overflow:auto;line-height:1.7;max-height:54vh;max-width:100%;min-width:0}
+#oDesk table{border-collapse:collapse;table-layout:auto;min-width:100%;font-size:13px}
+#oDesk th,#oDesk td{white-space:pre-wrap;overflow-wrap:anywhere;vertical-align:top;color:inherit;text-align:left;font-size:inherit;height:auto;padding:9px 12px;border:1px solid #e3ebe9;cursor:auto;user-select:text}
+#oDesk th{color:#2d5c55;background:#edf6f4;font-weight:600}#oDesk td{max-width:470px}
+#oDesk .oLog{max-height:320px;white-space:pre-wrap;overflow:auto;font-size:14px;overflow-wrap:anywhere}
+#oDesk .oLog>div{padding:8px 0;border-bottom:1px solid #edf2f0}
+#oDesk .oLog>div:last-child{border:0}
+#oDesk .oList>div{font-size:14px;min-height:42px;display:flex;align-items:center;gap:6px;padding:4px 0}
+#oDesk .oList>div span{margin-right:auto;word-break:break-word}
+#oDesk .oList button{padding:0 9px;min-height:30px}
+#oDesk #oInfo:empty{display:none}#oDesk #oInfo{position:fixed;z-index:124;bottom:18px;left:50%;transform:translateX(-50%);width:max-content;max-width:92%;max-height:25vh;overflow:auto;padding:12px 20px;background:#174c43;color:white;font-size:14px;box-shadow:0 7px 22px #12353526;border-radius:11px;white-space:pre-wrap;cursor:pointer}
+#oDesk #oInfo.oError{background:#982d26}
+#oDesk [aria-busy=true]{pointer-events:none;opacity:.8}
+#oDesk .oMask{position:fixed;inset:0;background:#132526fa;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:15px;color:white;z-index:250;padding:15px}
+#oDesk .oMask canvas{display:block;cursor:crosshair;max-width:96%;max-height:calc(100vh - 145px);width:auto;height:auto;touch-action:none}
+#oDesk .oMask .row{margin:0}
+#oDesk mark{background:#ffe6a8;padding:1px 0}
+#oDesk [hidden]{display:none!important}
+@media(max-width:1100px){#oDesk .oTiles{grid-template-columns:repeat(3,minmax(0,1fr))}#oDesk svg.oArt{right:-5px;width:246px}}
+@media(max-width:900px){#oDesk svg.oArt,#oDesk .oShield{display:none}#oDesk .oWrap{padding:18px 20px 65px}#oDesk .oHead>div{padding:10px 20px}#oDesk .oSearch{width:40vw}#oDesk .oTiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:590px){#oDesk .oTiles{grid-template-columns:1fr}#oDesk .oSearch{width:100%}#oDesk .oHead>div{flex-wrap:wrap;gap:10px}#oDesk .oHero{padding:22px}#oDesk .oHero strong{font-size:21px}#oDesk .oShort button{flex:1 0 42%;padding:7px}#oDesk .panel{padding:16px}#oDesk .oTitle .oIcon{display:none}}
+#oReturn{font-weight:600;color:#08644e;border-color:#beddd3;background:#eff9f4;margin-left:0;padding:0 12px}body>header .brand b{font-size:16px}
+@media(max-width:1240px){body>header .brand span.version,body>header .brand b{display:none}body>header .brand{margin-right:0}body>header{gap:8px;padding:0 14px}}
+#oDesk #fxStop{pointer-events:auto}#oDesk .oList{max-height:240px}

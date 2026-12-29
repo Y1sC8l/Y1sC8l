@@ -16,11 +16,11 @@ using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using Microsoft.Win32;
 using RectI=System.Drawing.Rectangle;
-[assembly: AssemblyTitle("图片转文档 · 离线版 2.4")]
-[assembly: AssemblyProduct("图片转文档")]
-[assembly: AssemblyDescription("截图、识别图片，离线导出 Excel、Word 或纯文字")]
-[assembly: AssemblyVersion("2.4.0.0")]
-[assembly: AssemblyFileVersion("2.4.0.0")]
+[assembly: AssemblyTitle("工具包离线版 4.0")]
+[assembly: AssemblyProduct("工具包离线版")]
+[assembly: AssemblyDescription("工具包离线版，集成截图、图片转 Excel、文字识别和 Word 导出等工具")]
+[assembly: AssemblyVersion("4.0.0.0")]
+[assembly: AssemblyFileVersion("4.0.0.0")]
 
 namespace ShiBiao {
 static class Program {
@@ -30,7 +30,7 @@ static class Program {
             var app=new Application();
             app.DispatcherUnhandledException+=(s,e)=>{
                 e.Handled=true;
-                MessageBox.Show("操作未完成。请检查图片或保存位置后重试。\n\n"+e.Exception.GetBaseException().Message,"图片转文档",MessageBoxButton.OK,MessageBoxImage.Warning);
+                MessageBox.Show("操作未完成。请检查图片或保存位置后重试。\n\n"+e.Exception.GetBaseException().Message,"工具包离线版",MessageBoxButton.OK,MessageBoxImage.Warning);
             };
             var ui=new Desktop();
             if(args.Length>=1 && File.Exists(args[0])){
@@ -43,7 +43,7 @@ static class Program {
             }
             app.Run(ui.Win);
         }catch(Exception ex){
-            MessageBox.Show("程序启动失败。请使用 64 位 Windows 10 或 Windows 11。\n\n"+ex.GetBaseException().Message,"图片转文档",MessageBoxButton.OK,MessageBoxImage.Warning);
+            MessageBox.Show("程序启动失败。请使用 64 位 Windows 10 或 Windows 11。\n\n"+ex.GetBaseException().Message,"工具包离线版",MessageBoxButton.OK,MessageBoxImage.Warning);
         }
     }
 }
@@ -63,8 +63,8 @@ sealed partial class Desktop {
     void Enable(string name,bool enabled){Get<UIElement>(name).IsEnabled=enabled;}
     void Click(string name,Action fn){Get<Button>(name).Click+=(s,e)=>fn();}
     void Hint(string s){Label("Status",s);Get<TextBlock>("Status").ToolTip=s;}
-    void Warn(string s){MessageBox.Show(Win,s,"图片转文档",MessageBoxButton.OK,MessageBoxImage.Information);}
-    bool Confirm(string s){return MessageBox.Show(Win,s,"图片转文档",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)==MessageBoxResult.Yes;}
+    void Warn(string s){MessageBox.Show(Win,s,"工具包离线版",MessageBoxButton.OK,MessageBoxImage.Information);}
+    bool Confirm(string s){return MessageBox.Show(Win,s,"工具包离线版",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)==MessageBoxResult.Yes;}
     internal Desktop(){
         Win=(Window)XamlReader.Parse(Assets.Text("Table.Main.xaml"));
         var area=SystemParameters.WorkArea;
@@ -82,6 +82,7 @@ sealed partial class Desktop {
         Get<TextBox>("ExportName").GotKeyboardFocus+=(s,e)=>Get<TextBox>("ExportName").SelectAll();
         Click("Demo",()=>Import(Demo.Create(),"采购清单示例",""));
         Click("Help",Help);
+        Click("StartTools",OpenTools);Click("Tools",OpenTools);Click("BusyTools",OpenTools);
         Click("Stop",CancelScan);
         Click("Save",SavePrimary);Click("Csv",()=>Save(true));Click("Copy",CopyAll);
         Click("Rotate",()=>Rescan(Current.Image.Turn(1),null,false,false));
@@ -127,6 +128,9 @@ sealed partial class Desktop {
         };
     }
     void KeyDown(object sender,KeyEventArgs e){
+        if(e.Key==Key.T&&Keyboard.Modifiers==ModifierKeys.Control){
+            e.Handled=true;if(!e.IsRepeat)OpenTools();return;
+        }
         if(e.Key==Key.S&&Keyboard.Modifiers==(ModifierKeys.Control|ModifierKeys.Shift)&&recentCapture!=null){
             e.Handled=true;if(!e.IsRepeat)SaveCapture();return;
         }
@@ -329,7 +333,10 @@ sealed partial class Desktop {
         }catch{Warn("剪贴板暂时不可用，请稍后重试。");}
     }
     void Help(){
-        string guide=@"图片转文档   ·   离线版 2.4
+        string guide=@"工具包离线版 4.0
+
+全部 12 项工具
+在首页、转换界面或识别过程中点击“全部工具”，也可以按 Ctrl + T。程序会先校验随附的工具箱，再通过本机浏览器独立打开，无需连接网络。为方便下次启动，工具箱程序会保存在本机应用数据目录。图片和文档不会自动传递到新窗口，需要时请在工具箱中重新选择。关闭工具箱窗口即可回到这里继续处理图片。
 
 截图与选图
 先选“转 Excel”“提取文字”或“转 Word”。点击“直接截图”或按 Ctrl + Alt + S，主窗口会暂时隐藏。按住鼠标左键拖出需要的区域，松开后识别。Esc 或右键取消。也可拖入一张图片，或按 Ctrl + V 粘贴。建议每次只截取一张表格，保留完整边框。多页 TIFF 和 GIF 仅读取第一帧。
