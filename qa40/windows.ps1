@@ -28,8 +28,13 @@ try {
 } finally {
   if(!$p.HasExited){if(!$p.CloseMainWindow() -or !$p.WaitForExit(3500)){$p.Kill()}}
 }
+Write-Host "Checking home layout, navigation, offline routes, screen capture, OCR and exports"
 & $runner $exe
 if($LASTEXITCODE){throw "Native check failed ($LASTEXITCODE)"}
+foreach ($file in @('windows-home.jpg','grid.xlsx','photo.docx','capture.png')) {
+  $sample=Join-Path 'samples33' $file
+  if (!(Test-Path -LiteralPath $sample -PathType Leaf) -or (Get-Item -LiteralPath $sample).Length -eq 0) {throw "Missing or empty native output $sample"}
+}
 if(!(Test-Path -LiteralPath '.\tools-path.txt' -PathType Leaf)){throw 'Missing extracted tool path'}
 $log=Join-Path $PWD 'dialog.log'
 $p=Start-Process -FilePath $runner -ArgumentList @('deliverable\OfficeDesk-4.0.exe','dialog') -WindowStyle Hidden -PassThru -RedirectStandardOutput $log

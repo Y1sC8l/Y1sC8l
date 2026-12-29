@@ -91,8 +91,11 @@ sealed partial class Desktop {
             if(File.Exists(browser))yield return browser;
         }
     }
-    static void OpenLocalToolbox(string path){
-        string url=new Uri(path,UriKind.Absolute).AbsoluteUri;
+    internal static string ToolAddress(string path,string id){
+        return new Uri(path,UriKind.Absolute).AbsoluteUri+"#tool="+Uri.EscapeDataString(id);
+    }
+    static void OpenLocalToolbox(string path,string id){
+        string url=ToolAddress(path,id);
         foreach(string browser in ToolBrowsers()){
             try{
                 // No shell expansion. Escaped file URI also supports spaces, # and Chinese paths.
@@ -104,21 +107,18 @@ sealed partial class Desktop {
              catch(InvalidOperationException){}
              catch(UnauthorizedAccessException){}
         }
-        using(var app=Process.Start(new ProcessStartInfo(path){UseShellExecute=true,Verb="open"})){}
+        using(var app=Process.Start(new ProcessStartInfo(url){UseShellExecute=true,Verb="open"})){}
     }
-    void SetToolsEnabled(bool value){
-        Enable("StartTools",value);Enable("Tools",value);Enable("BusyTools",value);
-    }
-    async void OpenTools(){
+    void OpenTools(){if(!closing)ShowHome();}
+    async void OpenWebTool(string id){
         if(toolsOpening||closing)return;
         toolsOpening=true;
-        SetToolsEnabled(false);
-        Hint("正在校验本机离线工具箱…");
+        Show("ToolLoading",true);
         string prepared=null;
         try{
             prepared=await Task.Run<string>(()=>PrepareTools());
             if(!Win.IsVisible||closing)return;
-            OpenLocalToolbox(prepared);
+            OpenLocalToolbox(prepared,id);
             Hint("已打开独立的离线工具箱，当前图片和编辑结果仍保留在这里。");
         }catch(Exception ex){
             if(Win.IsVisible&&!closing){
@@ -129,7 +129,7 @@ sealed partial class Desktop {
             }
         }finally{
             toolsOpening=false;
-            if(!Win.Dispatcher.HasShutdownStarted)SetToolsEnabled(true);
+            if(!Win.Dispatcher.HasShutdownStarted)Show("ToolLoading",false);
         }
     }
 }

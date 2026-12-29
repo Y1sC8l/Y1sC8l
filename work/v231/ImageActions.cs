@@ -87,7 +87,7 @@ sealed partial class Desktop {
         }finally{redrawing=false;}
         Label("FootRight","本机离线处理，无需安装 Office");
         Hint("已清空。可直接粘贴下一张截图，或选择图片。");
-        Get<Button>("StartPaste").Focus();
+        ShowHome();
     }
 }
 }

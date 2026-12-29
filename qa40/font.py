@@ -10,7 +10,7 @@ def build_font(data,html):
         wanted.update(map(ord,b''.join(bytes([a,b]) for b in range(0xa1,0xff)).decode('gb2312','ignore')))
     wanted.update(map(ord,html[:60000]+html[-150000:]))
     wanted.update(map(ord,base64.b64decode(data.split(b'>',1)[1].split(b'<',1)[0]).decode('utf-8-sig')))
-    for path in [*Path('office40').glob('*'),*Path('work/v231').glob('*.cs'),Path('work/v231/Main.xaml')]:
+    for path in [*Path('office40').glob('*'),*Path('work/v231').glob('*.cs'),Path('work/v231/Main.xaml'),Path('work/v231/catalog.json'),Path('work/v231/Guide.txt')]:
         wanted.update(map(ord,path.read_text('utf-8-sig')))
     wanted.update(map(ord,'✓↗↑↓←→▪•〇①②③④⑤⑥⑦⑧⑨⑩'))
     opt=subset.Options()

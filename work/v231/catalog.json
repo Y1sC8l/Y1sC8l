@@ -1,0 +1,46 @@
+[
+  {
+    "name": "识别与转换",
+    "color": "#087D63",
+    "bg": "#E1F5EE",
+    "tools": [
+      {"id":"excel","name":"图片转 Excel","desc":"识别表格，保留行列","keywords":"excel xls xlsx 图片转表格 照片 表格识别 OCR 截图转表格 合并单元格","path":"M5 3.5H19Q21 3.5 21 5.5V18.5Q21 20.5 19 20.5H5Q3 20.5 3 18.5V5.5Q3 3.5 5 3.5Z M3 9H21 M3 14.7H21 M9.3 9V20.5 M15.3 9V20.5"},
+      {"id":"word","name":"图片转 Word","desc":"按原图排版，生成文档","keywords":"word doc docx 图片转文档 照片 OCR 扫描件转word 段落","path":"M6 2.5H14L20 8.5V19.5Q20 21.5 18 21.5H6Q4 21.5 4 19.5V4.5Q4 2.5 6 2.5Z M14 2.5V8.5H20 M8 11.5L10 17.5L12 13L14 17.5L16 11.5"},
+      {"id":"text","name":"提取文字","desc":"识别并复制图片文字","keywords":"文字识别 OCR 转文字 txt 文本 图片转文字 图片提取文字 扫描 拍照 识图","path":"M3 8V5Q3 3 5 3H8 M16 3H19Q21 3 21 5V8 M21 16V19Q21 21 19 21H16 M8 21H5Q3 21 3 19V16 M7.5 9V7.5H16.5V9 M12 7.5V16.5 M9.7 16.5H14.3"},
+      {"id":"batch","name":"批量图片转换","desc":"多图合并或分别导出","keywords":"批量识别 图片转 Word Excel 文档 文字 合并图片 多张图片转表格 OCR 打包 zip","path":"M8 3H19Q21 3 21 5V15Q21 17 19 17H8Q6 17 6 15V5Q6 3 8 3Z M2.5 8V18Q2.5 20.7 5 20.7H16 M6.5 14L10.5 10L14 13L17 10L21 14 M16 7H16.5"}
+    ]
+  },
+  {
+    "name": "文档与表格",
+    "color": "#3065C9",
+    "bg": "#E9F1FF",
+    "tools": [
+      {"id":"compareExcel","name":"Excel 对比","desc":"标出增删和修改的单元格","keywords":"表格对比 比较 差异 关键列 xlsx 表格比对 excel比对","path":"M3 4H21V20H3Z M3 9H21 M12 4V20 M5.8 14.5H9.2 M7.5 12.8V16.2 M14.8 14.5H18.2"},
+      {"id":"organize","name":"Excel 整理","desc":"合并、拆分、查重与去重","keywords":"表格整理 多表合并 数据汇总 合并表格 拆表 重复值 拆分表格 筛选 xls xlsx","path":"M3 5Q3 3 5 3H19Q21 3 21 5V9H3Z M3 9V18Q3 20 5 20H9 M3 14.5H9 M9 9V20 M12 12H22L18.5 16.7V20L15.5 21.5V16.7Z"},
+      {"id":"compareWord","name":"Word 对比","desc":"对照两份文档的文字差异","keywords":"文档对比 文本对比 word比较 比对 docx txt 修订 不同","path":"M3 3.5H9.5V20.5H3Z M14.5 3.5H21V20.5H14.5Z M5.5 8H7 M5.5 12H7 M5.5 16H7 M17 8H18.5 M17 16H18.5"},
+      {"id":"official","name":"公文排版","desc":"统一标题、行距和缩进","keywords":"word 文档格式 规范 字体 格式化 正文 首行缩进 docx","path":"M4 7V4H20V7 M12 4V13 M9 13H15 M4 17H20 M4 21H16"}
+    ]
+  },
+  {
+    "name": "截图与图片",
+    "color": "#7652BE",
+    "bg": "#F0EBFD",
+    "tools": [
+      {"id":"snap","name":"直接截图","desc":"框选屏幕，保存或识别","keywords":"屏幕截图 截屏 截取屏幕 截图识别 截图转文字 png","path":"M3 7V5Q3 3 5 3H8 M16 3H19Q21 3 21 5V7 M21 17V19Q21 21 19 21H16 M8 21H5Q3 21 3 19V17 M8 7.5H16Q18 7.5 18 9.5V14.5Q18 16.5 16 16.5H8Q6 16.5 6 14.5V9.5Q6 7.5 8 7.5Z M14 12A2 2 0 1 1 10 12A2 2 0 1 1 14 12Z"},
+      {"id":"annotate","name":"截图标注","desc":"添加箭头、方框和文字","keywords":"图片标注 画笔 马赛克 打码 文字 框选 箭头 画图","path":"M4 15.5L16.5 3Q18 1.5 19.5 3L21 4.5Q22.5 6 21 7.5L8.5 20L3 21Z M14 5.5L18.5 10 M4 15.5L8.5 20 M13.5 20.5H21"},
+      {"id":"convert","name":"图片处理","desc":"压缩、改尺寸和转格式","keywords":"图片压缩 批量重命名 批量命名 大小 缩放 分辨率 照片 转换格式 jpg jpeg png webp","path":"M5 3.5H19Q21 3.5 21 5.5V18.5Q21 20.5 19 20.5H5Q3 20.5 3 18.5V5.5Q3 3.5 5 3.5Z M3.5 17.5L8.5 12.5L12 16L16.5 10.5L21 15.5 M10 8.5A1.6 1.6 0 1 1 6.8 8.5A1.6 1.6 0 1 1 10 8.5Z"},
+      {"id":"redact","name":"敏感信息遮盖","desc":"遮住姓名、证件号等信息","keywords":"隐私 打码 脱敏 涂黑 证件号码 遮挡 图片遮盖","path":"M6 10H18Q20 10 20 12V19Q20 21 18 21H6Q4 21 4 19V12Q4 10 6 10Z M7 10V7A5 5 0 1 1 17 7V10 M12 14V17"}
+    ]
+  },
+  {
+    "name": "PDF 与文件",
+    "color": "#B9581D",
+    "bg": "#FFF0E4",
+    "tools": [
+      {"id":"pdfRead","name":"PDF 转文档","desc":"转 Word、Excel 或文字","keywords":"pdf转word pdf转excel pdf转文字 pdf识别 扫描件 文字提取 表格 docx xlsx OCR","path":"M11 21H6Q4 21 4 19V5Q4 3 6 3H14L20 9V12 M14 3V9H20 M8 9H10 M8 13H13 M13 17.5H21 M17.5 14L21 17.5L17.5 21"},
+      {"id":"pdf","name":"PDF 工具箱","desc":"合并、拆分、旋转与删页","keywords":"pdf合并 合并pdf pdf拆分 提取页面 删除页面 图片转PDF 照片转PDF 插入图片 jpg png","path":"M9 3H19Q21 3 21 5V15Q21 17 19 17H9Q7 17 7 15V5Q7 3 9 3Z M3 8V19Q3 21 5 21H16 M10.8 10H17.2 M14 6.8V13.2"},
+      {"id":"enhance","name":"扫描件美化","desc":"纠偏、去灰底和减轻阴影","keywords":"扫描件处理 照片 图片增亮 文档去底 去背景 去阴影 校正 旋转 调整","path":"M3 8V5Q3 3 5 3H8 M3 16V19Q3 21 5 21H8 M16 21H19Q21 21 21 19V16 M12 6L13.8 10.2L18 12L13.8 13.8L12 18L10.2 13.8L6 12L10.2 10.2Z M19 2V7 M16.5 4.5H21.5"},
+      {"id":"search","name":"文件内容搜索","desc":"跨文档查找关键词","keywords":"全文检索 搜索文件 查找文字 PDF Word Excel 关键字 docx xlsx txt csv 扫描件","path":"M10 21H6Q4 21 4 19V5Q4 3 6 3H14L19 8V9 M14 3V8H19 M8 8H10 M8 12H10 M20 15.5A4.5 4.5 0 1 1 11 15.5A4.5 4.5 0 1 1 20 15.5Z M19 19L22 22"}
+    ]
+  }
+]

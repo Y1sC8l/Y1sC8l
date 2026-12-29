@@ -1,8 +1,10 @@
 window.OBridge={
+ resumeTask:()=>page?task:null,
  busy:()=>busy,
  last:()=>latestGrab?.pic,
  load:f=>guard(loadFile)(f),
  go:id=>{
+   if(mode)beginMode('');
    if(id==='snap')$(page?'snapNew':'snap').click();
    else switchTask(id);
    if(page)requestAnimationFrame(fit);

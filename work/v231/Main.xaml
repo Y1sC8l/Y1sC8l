@@ -85,7 +85,8 @@
    </Setter.Value></Setter>
   </Style>
  </Window.Resources>
- <Grid Background="#F3F6F8">
+ <Grid Background="#F4F7F9">
+ <Grid x:Name="EditorPanel" Visibility="Hidden" Background="#F3F6F8">
   <Grid.RowDefinitions><RowDefinition Height="64"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="36"/></Grid.RowDefinitions>
   <Border x:Name="TopBar" BorderThickness="0,0,0,1" BorderBrush="#DCE6E9" Background="White" Padding="18,0">
    <DockPanel LastChildFill="False" VerticalAlignment="Center">
@@ -104,6 +105,7 @@
       <TextBlock Text="离线版  4.0" Foreground="#087661" FontSize="12"/>
      </StackPanel>
     </Border>
+    <Button x:Name="StartTools" Content="‹  全部工具" AutomationProperties.AutomationId="GoHome" Height="33" Padding="13,0" Margin="18,0,0,0" Foreground="#087963" ToolTip="返回全部工具  Ctrl+T"/>
     <Button DockPanel.Dock="Right" x:Name="Help" Style="{StaticResource Plain}" Margin="8,0,0,0">
      <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Ico}" Text="&#xE897;"/><TextBlock Text="使用说明"/></StackPanel>
     </Button>
@@ -135,7 +137,7 @@
    </StackPanel>
    <DockPanel x:Name="OutputTypes" Visibility="Collapsed" Margin="17,9,17,9">
    <StackPanel Orientation="Horizontal">
-    <Button x:Name="Tools" Content="全部工具" Height="32" Background="#EAF3FE" Foreground="#204B78" BorderBrush="#C3DAF0" Padding="12,0" Margin="0,0,10,0" ToolTip="独立打开 12 项本机离线工具  Ctrl+T"/>
+    <Button x:Name="Tools" Content="‹  全部工具" Height="32" Background="#EAF3FE" Foreground="#204B78" BorderBrush="#C3DAF0" Padding="12,0" Margin="0,0,10,0" ToolTip="返回全部工具，保留当前任务  Ctrl+T"/>
     <Button x:Name="AsExcel" Content="转 Excel" Height="32" FontSize="13" Padding="19,0"/>
     <Button x:Name="AsText" Content="提取文字" Height="32" FontSize="13" Margin="7,0,0,0" Padding="19,0"/>
     <Button x:Name="AsWord" Content="转 Word" Height="32" FontSize="13" Margin="7,0,0,0" Padding="19,0"/>
@@ -143,37 +145,16 @@
    <TextBlock x:Name="ActiveHint" Style="{StaticResource Sub}" Margin="15,0,0,0" TextTrimming="CharacterEllipsis"/>
    </DockPanel>
   </DockPanel>
-  <Grid Grid.Row="2" x:Name="Welcome" Margin="22,14,22,4" MaxWidth="1040" MaxHeight="494">
-   <Grid.ColumnDefinitions><ColumnDefinition Width="64*"/><ColumnDefinition Width="16"/><ColumnDefinition Width="36*"/></Grid.ColumnDefinitions>
+  <Grid Grid.Row="2" x:Name="Welcome" Margin="22,14,22,4" MaxWidth="940" MaxHeight="494">
    <Border Background="White" CornerRadius="18" BorderThickness="1" BorderBrush="#DCE7EA"/>
    <Rectangle Margin="14" RadiusX="11" RadiusY="11" Stroke="#AED3C9" StrokeThickness="1.4" StrokeDashArray="5 5"/>
    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,0,0,2">
-    <Viewbox Width="163" Height="78" Margin="0,0,0,11">
-     <Canvas Width="248" Height="124">
-      <Ellipse Width="108" Height="108" Fill="#EBF4FA" Canvas.Top="10" Canvas.Left="0"/>
-      <Ellipse Width="108" Height="108" Fill="#E1F5EC" Canvas.Top="6" Canvas.Left="140"/>
-      <Border Canvas.Top="27" Canvas.Left="9" CornerRadius="10" Width="90" Height="72" Background="#FFFFFF" BorderBrush="#99B9CB" BorderThickness="2" RenderTransformOrigin=".5,.5">
-       <Border.RenderTransform><RotateTransform Angle="-8"/></Border.RenderTransform>
-       <Canvas Margin="8" ClipToBounds="True" Background="#E5F3FC">
-        <Ellipse Width="12" Height="12" Fill="#F3B858" Canvas.Top="8" Canvas.Left="46"/>
-        <Path Data="M 0,38 L 22,14 L 55,54 H0 Z" Fill="#5F9BBF"/>
-        <Path Data="M 18,53 L 49,25 L 72,43 V54 H18 Z" Fill="#99C9DD"/>
-       </Canvas>
-      </Border>
-      <Path Data="M109,62 H137 M130,55 L137,62 L130,69" Stroke="#278871" StrokeThickness="3" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
-      <Border Canvas.Top="23" Canvas.Left="155" Width="82" Height="78" CornerRadius="9" Background="White" BorderBrush="#16846C" BorderThickness="2">
-       <Canvas Width="78" Height="74">
-        <Path Data="M0,18 V8 Q0,0 8,0 H70 Q78,0 78,8 V18 Z" Fill="#16846C"/>
-        <Path Data="M0,37 H78 M0,55 H78 M26,18 V74 M52,18 V74" Stroke="#94CABB" StrokeThickness="1.6"/>
-        <Rectangle Fill="#C3EAD9" Canvas.Top="38" Canvas.Left="27" Width="24" Height="16"/>
-        <Path Data="M9,9 H32" Stroke="White" StrokeThickness="3" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
-       </Canvas>
-      </Border>
-      <Ellipse Canvas.Top="81" Canvas.Left="213" Width="32" Height="32" Fill="#0B8069" Stroke="White" StrokeThickness="3"/>
-      <Path Data="M222,97 L227,102 L236,92" Stroke="White" StrokeThickness="2.8" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
-     </Canvas>
-    </Viewbox>
-    <TextBlock Text="从图片中提取文字与表格" FontWeight="DemiBold" FontSize="26" HorizontalAlignment="Center"/>
+    <Border Width="76" Height="76" HorizontalAlignment="Center" Background="#E1F5EE" CornerRadius="19" Margin="0,0,0,11">
+     <Viewbox Margin="16"><Canvas Width="24" Height="24">
+      <Path x:Name="FormatIcon" Stroke="#087963" StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+     </Canvas></Viewbox>
+    </Border>
+    <TextBlock x:Name="FormatTitle" Text="图片转 Excel" FontWeight="DemiBold" FontSize="26" HorizontalAlignment="Center"/>
     <TextBlock x:Name="WelcomeTip" Text="保留表格行列、合并区域和数字格式" Foreground="#57717A" HorizontalAlignment="Center" Margin="0,8,0,16" FontSize="14"/>
     <Border Background="#EDF3F3" Padding="4" CornerRadius="9" HorizontalAlignment="Center" Margin="0,0,0,17">
      <UniformGrid Rows="1" Columns="3">
@@ -200,63 +181,6 @@
     </Button>
     </StackPanel>
    </StackPanel>
-   <Button x:Name="StartTools" Grid.Column="2" Height="Auto" Padding="0" Foreground="White" VerticalAlignment="Stretch" HorizontalAlignment="Stretch" Cursor="Hand"
-           ToolTip="独立打开全部 12 项离线工具  Ctrl+T" AutomationProperties.Name="打开全部 12 项离线工具">
-    <Button.Template>
-     <ControlTemplate TargetType="Button">
-      <Grid>
-       <Border CornerRadius="18">
-        <Border.Background>
-         <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-          <GradientStop Color="#11554F" Offset="0"/>
-          <GradientStop Color="#0E7064" Offset=".55"/>
-          <GradientStop Color="#0B5A54" Offset="1"/>
-         </LinearGradientBrush>
-        </Border.Background>
-       </Border>
-       <Border x:Name="Glow" BorderThickness="2" CornerRadius="18" Background="Transparent" BorderBrush="Transparent"/>
-       <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-      </Grid>
-      <ControlTemplate.Triggers>
-       <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Glow" Property="Background" Value="#10FFFFFF"/><Setter TargetName="Glow" Property="BorderBrush" Value="#7DCBB8"/></Trigger>
-       <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Glow" Property="BorderBrush" Value="#98ECD2"/></Trigger>
-       <Trigger Property="IsPressed" Value="True"><Setter TargetName="Glow" Property="Background" Value="#2C003229"/></Trigger>
-       <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".74"/></Trigger>
-      </ControlTemplate.Triggers>
-     </ControlTemplate>
-    </Button.Template>
-    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-     <Viewbox Width="176" Height="112" Margin="0,0,0,18">
-      <Canvas Width="176" Height="112">
-       <Ellipse Width="104" Height="104" Canvas.Left="35" Canvas.Top="3" Fill="#19D8F5E7"/>
-       <Path Data="M18,54 H30 M24,48 V60 M145,15 H157 M151,9 V21" Stroke="#96E3C9" StrokeThickness="2.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
-       <Ellipse Width="6" Height="6" Canvas.Left="37" Canvas.Top="20" Fill="#FFDB90"/>
-       <Ellipse Width="6" Height="6" Canvas.Left="144" Canvas.Top="78" Fill="#BEE9D6"/>
-       <Border Width="51" Height="63" Background="#D4ECFF" CornerRadius="6" Canvas.Left="50" Canvas.Top="12" RenderTransformOrigin=".5,.6">
-        <Border.RenderTransform><RotateTransform Angle="-13"/></Border.RenderTransform>
-        <Canvas><Rectangle Canvas.Left="9" Canvas.Top="10" Width="33" Height="23" RadiusX="3" RadiusY="3" Fill="#6CAADD"/><Path Data="M10,31 L21,21 L27,26 L32,22 L41,31 Z" Fill="White"/><Ellipse Width="5" Height="5" Canvas.Top="14" Canvas.Left="32" Fill="#FFE7A4"/></Canvas>
-       </Border>
-       <Border Width="52" Height="61" Background="#FFFAE7" CornerRadius="6" Canvas.Left="86" Canvas.Top="18" RenderTransformOrigin=".5,.5">
-        <Border.RenderTransform><RotateTransform Angle="12"/></Border.RenderTransform>
-        <Canvas><Path Data="M10,12 H36 M10,20 H42 M10,28 H42 M10,36 H32" Stroke="#E19545" StrokeThickness="3.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/></Canvas>
-       </Border>
-       <Path Data="M37,50 Q37,44 43,44 H79 L89,53 H132 Q140,53 140,60 V93 Q140,101 132,101 H45 Q37,101 37,93 Z" Fill="#A7E6CC"/>
-       <Path Data="M37,61 H140 V94 Q140,101 132,101 H45 Q37,101 37,94 Z" Fill="#E2FFF5"/>
-       <Rectangle Width="24" Height="18" Canvas.Left="76" Canvas.Top="66" RadiusX="4" RadiusY="4" Fill="#14856F"/>
-       <Path Data="M82,74 H94" Stroke="#FFFFFF" StrokeThickness="3" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
-      </Canvas>
-     </Viewbox>
-     <TextBlock Text="12 项离线工具" Foreground="#FFFFFF" HorizontalAlignment="Center" FontWeight="DemiBold" FontSize="25"/>
-     <TextBlock Text="在独立窗口中打开，当前内容保留" Foreground="#D1F4EB" FontSize="13" Margin="0,8,0,22" HorizontalAlignment="Center"/>
-     <Border Background="#F4FFFB" CornerRadius="9" Height="46" Width="216" HorizontalAlignment="Center">
-      <StackPanel Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Center">
-       <TextBlock Text="打开全部工具" FontSize="16" FontWeight="DemiBold" Foreground="#0A6355"/>
-       <Path Data="M0,7 H15 M9,1 L15,7 L9,13" Stroke="#0A6355" StrokeThickness="2" VerticalAlignment="Center" Margin="15,0,0,0" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
-      </StackPanel>
-     </Border>
-     <TextBlock Text="Ctrl + T" FontSize="13" Foreground="#C2EBE2" HorizontalAlignment="Center" Margin="0,11,0,0"/>
-    </StackPanel>
-   </Button>
   </Grid>
   <Grid Grid.Row="2" x:Name="Workspace" Margin="17,0,17,0" Visibility="Collapsed">
    <Grid.ColumnDefinitions><ColumnDefinition Width="45*" MinWidth="332"/><ColumnDefinition Width="14"/><ColumnDefinition Width="55*" MinWidth="425"/></Grid.ColumnDefinitions>
@@ -420,7 +344,7 @@
    <Border Style="{StaticResource Pane}" Padding="26,24,26,20" HorizontalAlignment="Center" VerticalAlignment="Center" Width="454">
     <StackPanel>
      <DockPanel>
-      <Button x:Name="BusyTools" DockPanel.Dock="Right" Content="全部工具" Background="#EAF3FE" Foreground="#204B78" BorderBrush="#C3DAF0" Height="32" Padding="12,0" ToolTip="独立打开工具箱，继续当前识别  Ctrl+T"/>
+      <Button x:Name="BusyTools" DockPanel.Dock="Right" Content="全部工具" Background="#EAF3FE" Foreground="#204B78" BorderBrush="#C3DAF0" Height="32" Padding="12,0" ToolTip="返回全部工具，继续当前识别  Ctrl+T"/>
       <TextBlock Text="正在本机识别" FontWeight="DemiBold" FontSize="18" VerticalAlignment="Center"/>
      </DockPanel>
      <ProgressBar x:Name="Progress" Height="6" Foreground="#0A8F72" Background="#E5EFED" BorderThickness="0" Margin="0,18,0,12"/>
@@ -441,9 +365,14 @@
     </StackPanel>
    </Border>
   </Grid>
-  <Border Grid.RowSpan="4" Visibility="Collapsed" x:Name="DropHint" Background="#F0E0F6F0" BorderBrush="#139176" BorderThickness="3" IsHitTestVisible="False">
+ </Grid>
+ <Grid x:Name="LandingPanel" Background="#F4F7F9">
+  <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+  <Button x:Name="ResumeWork" Content="返回当前识别任务  ›" Height="34" Background="#E1F5EE" Foreground="#076852" BorderThickness="0" Visibility="Collapsed"/>
+  <TextBlock x:Name="ToolLoading" Grid.Row="1" Margin="0,7" Text="正在打开本机离线工具…" HorizontalAlignment="Center" Foreground="#076852" Visibility="Collapsed"/>
+ </Grid>
+  <Border Visibility="Collapsed" x:Name="DropHint" Background="#F0E0F6F0" BorderBrush="#139176" BorderThickness="3" IsHitTestVisible="False">
    <TextBlock x:Name="DropText" Text="松开鼠标，开始识别图片" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="22" FontWeight="DemiBold" Foreground="#096855"/>
   </Border>
  </Grid>
 </Window>
-

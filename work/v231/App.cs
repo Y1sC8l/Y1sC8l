@@ -38,7 +38,7 @@ static class Program {
                 ui.Win.ContentRendered+=(s,e)=>{
                     if(opened)return;
                     opened=true;
-                    if(ui.Original==null&&!ui.Working)ui.OpenPath(args[0]);
+                    if(ui.Original==null&&!ui.Working){ui.ShowEditor();ui.OpenPath(args[0]);}
                 };
             }
             app.Run(ui.Win);
@@ -105,13 +105,14 @@ sealed partial class Desktop {
             Menu(menu,"使用完整原图按文字排列",()=>Rescan(Original,null,false,true));
             Pop(menu,Get<Button>("Retry"));
         });
-        OnEditorReady();OnImageReady();OnDocumentReady();OnCaptureReady();
+        OnEditorReady();OnImageReady();OnDocumentReady();OnCaptureReady();OnHomeReady();
         Win.PreviewKeyDown+=KeyDown;
         Win.Closing+=(s,e)=>{
             if(Working){closing=true;CancelScan();e.Cancel=true;return;}
             if(!Discard())e.Cancel=true;
         };
         Win.PreviewDragOver+=(s,e)=>{
+            if(AtHome){HomeDrop(e,false);return;}
             bool ok=!closing&&e.Data.GetDataPresent(DataFormats.FileDrop);
             if(ok){
                 if(!Get<UIElement>("DropHint").IsVisible)Label("DropText",Working||DocumentOpen||Current!=null?"松开鼠标，替换当前图片":"松开鼠标，开始识别图片");
@@ -120,6 +121,7 @@ sealed partial class Desktop {
         };
         Win.PreviewDragLeave+=(s,e)=>Show("DropHint",false);
         Win.PreviewDrop+=(s,e)=>{
+            if(AtHome){HomeDrop(e,true);return;}
             Show("DropHint",false);
             if(!closing&&e.Data.GetDataPresent(DataFormats.FileDrop)){
                 string[] names=e.Data.GetData(DataFormats.FileDrop) as string[];
@@ -134,6 +136,10 @@ sealed partial class Desktop {
         }
         if(e.Key==Key.S&&Keyboard.Modifiers==(ModifierKeys.Control|ModifierKeys.Shift)&&recentCapture!=null){
             e.Handled=true;if(!e.IsRepeat)SaveCapture();return;
+        }
+        if(AtHome){HomeKey(e);return;}
+        if(e.Key==Key.Escape&&!Working&&Current==null&&!DocumentOpen){
+            e.Handled=true;ShowHome();return;
         }
         if(e.Key==Key.S&&Keyboard.Modifiers==(ModifierKeys.Control|ModifierKeys.Alt)){
             e.Handled=true;if(!e.IsRepeat)ChooseSnip();return;
@@ -334,44 +340,7 @@ sealed partial class Desktop {
         }catch{Warn("剪贴板暂时不可用，请稍后重试。");}
     }
     void Help(){
-        string guide=@"工具包离线版 4.0
-
-全部 12 项工具
-在首页、转换界面或识别过程中点击“全部工具”，也可以按 Ctrl + T。程序会先校验随附的工具箱，再通过本机浏览器独立打开，无需连接网络。为方便下次启动，工具箱程序会保存在本机应用数据目录。图片和文档不会自动传递到新窗口，需要时请在工具箱中重新选择。关闭工具箱窗口即可回到这里继续处理图片。
-
-截图与选图
-先选“转 Excel”“提取文字”或“转 Word”。点击“直接截图”或按 Ctrl + Alt + S，主窗口会暂时隐藏。按住鼠标左键拖出需要的区域，松开后识别。Esc 或右键取消。也可拖入一张图片，或按 Ctrl + V 粘贴。建议每次只截取一张表格，保留完整边框。多页 TIFF 和 GIF 仅读取第一帧。
-
-提取文字与 Word
-识别后可切换上方的输出方式。按行核对文字，点“复制全部”或“保存 TXT”。原图有表格时，各列用制表符分隔，按 Tab 可补回分隔。想统一调整表格行列或合并位置，建议先在 Excel 视图中调整后再切换。文字视图中的修改不会同步回 Excel。
-Word 默认导出无底色的可编辑段落和表格，浅色文字改用黑字。字号、加粗、对齐及间距按图片估计，复杂图文、手写、印章和多栏可能需要调整。需要完全保留图案和布局时，选择“仅原图保真”，保存的文档里是一张完整图片，识别文字和修改不会写入。标题或正文漏读时，点“全文重读”，按文字位置识别，不保留原有表格线。
-
-保存截图
-松开鼠标后自动识别。识别中、完成后或取消识别后，都能点“保存截图 PNG”或按 Ctrl + Shift + S，选择保存位置。保存的是最近一次框选的完整原图，后续校正、旋转和裁剪不会改动它。换图或清空前请先保存。取消保存不会写入文件。程序不自动保存截图，也不修改剪贴板。
-
-换图与清空
-点“替换图片”（Ctrl + O）选另一张图片，或复制新图后直接按 Ctrl + V。拖入图片也能替换。点“清空图片”（Ctrl + N）回到首页，原图和已导出的文件都保留。识别中换图会先停止当前任务。表格有未保存的修改时，可先导出或取消操作。Delete 只清空选中的单元格。
-
-核对与修改
-单击单元格可定位原图。双击或按 F2 修改，回车确认。浅黄色格子建议优先核对。识别可能出错，金额、日期和编号请逐一确认。Ctrl + Z 撤销，Ctrl + Y 重做。右键菜单可增删行列。调整行列会保留其他位置的合并格式。在合并区域的空格中输入文字会拆开该区域。
-
-照片和表格线
-如果自动取景不完整，从“整张原图”重新框选，或拖动四角进行透视校正。数字表格、菜单、名单均可按行列识别。加粗、颜色和对齐是按图片估计的，合并区域可在右侧预览。
-
-行列不准时
-用“框选”截取表格。照片斜拍时，点“校正”，将四个圆点拖到表格的四角，点击“应用”。用“调整行列”选择分列或分行，点击空白处添加线，拖动已有分隔线，右键删除。用“数量”可指定行数和列数，保留分隔线后点“应用”。在表格中右键能合并或拆分，预览中可查看排版。个别模糊字可选中单元格，右键“精细识别选中格”。只更新选区，没读出字时保留原内容，按 Ctrl + Z 可以撤销。手写、严重倾斜、复杂合并及模糊图片可能需要手动修正。
-
-文件命名
-在右侧“文件名”框里可以直接改名，无需填写扩展名。“自动命名”优先保留简短的原图名，截图会尝试使用明确的表格标题，否则使用“表格”加当天日期。重名时会建议加序号，仍可在保存窗口选择其他名称和位置。Excel 工作表标签跟随文件名，最长 31 个字符。
-
-导出 Excel
-默认勾选“按原图排版”，保留表格边框、合并关系及相对行高和列宽。取消后可使用统一的首行样式。按 Ctrl + S 保存 .xlsx 文件，默认保留带前导零的编号，普通金额按数值保存。年月日和时分完整时导出为日期时间，截图没有显示的秒数无法恢复。勾选“全部按文本导出”可保留文本形式。CSV 不保留样式或合并关系，建议优先用 Excel 格式。
-
-隐私与运行环境
-程序在本机处理图片，不上传内容，不需要账号或联网。选择本地文件夹保存即可。程序限制自身使用一个逻辑处理器，分批识别并在批次间暂停。适用 64 位 Windows 10/11，使用系统内置的 .NET Framework 和 Windows ML。
-
-识别模型
-PP-OCRv4 中文检测及识别模型，来源为 PaddleOCR / RapidOCR（rapidocr-onnxruntime 1.4.4），采用 Apache License 2.0。模型已适配 Windows ML，调整了兼容算子和输出解码。";
+        string guide=Assets.Text("Guide.txt");
         var modal=new Window{Title="使用说明",Owner=Win,WindowStartupLocation=WindowStartupLocation.CenterOwner,Width=Math.Min(610,Win.ActualWidth-30),Height=Math.Min(635,Win.ActualHeight-26),Background=Brushes.White,ShowInTaskbar=false,FontFamily=Win.FontFamily};
         var panel=new DockPanel{Margin=new Thickness(22,16,22,17)};
         var box=new TextBox{Text=guide,IsReadOnly=true,Background=Brushes.White,Foreground=(Brush)Win.Resources["Ink"],FontSize=14,BorderThickness=new Thickness(0),VerticalScrollBarVisibility=ScrollBarVisibility.Auto,TextWrapping=TextWrapping.Wrap,Padding=new Thickness(0,0,10,0)};
@@ -379,10 +348,10 @@ PP-OCRv4 中文检测及识别模型，来源为 PaddleOCR / RapidOCR（rapidocr
         var row=new StackPanel{Orientation=Orientation.Horizontal,HorizontalAlignment=HorizontalAlignment.Right,Margin=new Thickness(0,13,0,0)};
         var close=new Button{Content="关闭",Width=84,IsCancel=true,Style=(Style)Win.Resources["Main"]};close.Click+=(s,e)=>modal.Close();
         var notice=new Button{Content="开源许可",Style=(Style)Win.Resources["Plain"],Margin=new Thickness(0,0,10,0)};
-        notice.Click+=(s,e)=>{bool b=box.Text==guide;box.Text=b?Assets.Text("license"):guide;box.ScrollToHome();notice.Content=b?"使用说明":"开源许可";};
+        bool showLicense=false;
+        notice.Click+=(s,e)=>{showLicense=!showLicense;box.Text=showLicense?Assets.Text("license"):guide;box.ScrollToHome();notice.Content=showLicense?"使用说明":"开源许可";};
         row.Children.Add(notice);row.Children.Add(close);DockPanel.SetDock(row,Dock.Bottom);
         panel.Children.Add(row);panel.Children.Add(box);modal.Content=panel;modal.ShowDialog();
     }
 }
 }
-

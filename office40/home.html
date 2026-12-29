@@ -1,20 +1,47 @@
-<div id="oDesk" hidden>
-<div class="oHead"><div><button class="oBrand" id="oBrand" title="工具首页"><svg viewBox="0 0 24 24"><path d="M8 7V4h8v3M4 7h16a1 1 0 011 1v11H3V8a1 1 0 011-1ZM3 12h18M10 11v3h4v-3"/></svg>工具包离线版<small>4.0</small></button>
-<label class="oSearch"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input type="search" placeholder="搜索工具，如「合并」" aria-label="搜索工具" id="oFind"><kbd>/</kbd></label>
-<div class="oShield"><svg viewBox="0 0 24 24"><path d="M12 2 3 6v5q0 7 9 11 9-4 9-11V6ZM8 12l3 3 5-6"/></svg>文件仅在本机处理</div></div></div>
-<div class="oWrap">
-<div id="oHome">
-<div class="oHero"><div><strong>截图或选图，直接转成文档</strong><p>识别文字、表格与段落，导出后可继续编辑。</p>
-<div class="oShort" id="oFast"></div></div>
-<svg class="oArt" viewBox="0 0 315 191" aria-hidden="true" style="stroke:none">
-<circle cx="175" cy="110" r="117" fill="#205b52"/><circle cx="175" cy="110" r="92" fill="#29695c"/>
-<path d="M25 68h22M36 57v22M275 122h18M284 113v18" stroke="#95d4b3" stroke-width="3"/>
-<g transform="translate(64 38) rotate(-13 60 64)"><rect width="111" height="132" rx="10" fill="#f1f8f4"/><rect x="13" y="15" width="85" height="52" rx="4" fill="#c2e8dc"/><circle cx="32" cy="31" r="9" fill="#e6af58"/><path d="M13 61l23-17 16 8 21-20 25 19v16H13" fill="#6eb49e"/><path d="M16 84h73M16 98h58M16 112h69" stroke="#92b6aa" stroke-width="5"/></g>
-<g transform="translate(149 22) rotate(9 55 68)"><rect width="112" height="140" rx="11" fill="#0d3c38" opacity=".2" transform="translate(-6 6)"/><rect width="112" height="140" rx="11" fill="#fff"/><rect x="15" y="17" width="56" height="7" rx="3" fill="#198269"/><rect x="15" y="38" width="82" height="83" rx="4" fill="#d9eee5"/><rect x="15" y="38" width="82" height="18" rx="4" fill="#3b997c"/><path d="M15 56h82M15 78h82M15 100h82M42 56v65M70 56v65" stroke="#fff" stroke-width="3"/></g>
-<circle cx="250" cy="147" r="25" fill="#f8cd79"/><path d="m238 147 8 8 15-17" stroke="#504321" stroke-width="4"/>
-</svg></div>
-<div class="oNav" id="oNav"></div><div class="oTiles" id="oTiles"></div>
-<div class="oBottom"><span>建议核对识别结果，尤其是金额、日期和编号</span><button id="oAbout">使用说明与许可</button></div>
+<div id="oDesk">
+  <div class="oHead">
+    <div>
+      <button class="oBrand" id="oBrand" title="返回全部工具">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6V4.6Q8 3 9.6 3H14.4Q16 3 16 4.6V6 M4.5 6H19.5Q22 6 22 8.5V18Q22 20.5 19.5 20.5H4.5Q2 20.5 2 18V8.5Q2 6 4.5 6Z M2 12H9M15 12H22"/><rect x="9.5" y="10.8" width="5" height="3.7" rx="1" fill="#B3F3DE" stroke="none"/></svg>
+        工具包离线版<small>4.0</small>
+      </button>
+      <div class="oShield"><svg aria-hidden="true"><use href="#i-shield"/></svg>仅在本机处理</div>
+      <button id="oAbout" title="使用说明与许可"><svg aria-hidden="true"><use href="#i-help"/></svg>使用说明</button>
+    </div>
+  </div>
+  <div class="oWrap">
+    <div id="oHome">
+      <div class="oToolbar">
+        <h1 aria-live="polite" aria-atomic="true"><span id="oHeading">全部工具</span><small id="oCount">16</small></h1>
+        <div class="oSearch" role="search">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.3"/><path d="M16 16L21 21"/></svg>
+          <input type="search" id="oFind" autocomplete="off" spellcheck="false" placeholder="搜索工具或功能" aria-label="搜索工具或功能" aria-controls="oTiles" aria-keyshortcuts="/" maxlength="80">
+          <kbd id="oSlash">/</kbd>
+          <button id="oReset" hidden title="清空搜索（Esc）" aria-label="清空搜索"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
+        </div>
+      </div>
+      <div id="oTiles">{{tiles}}</div>
+      <div id="oEmpty" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.3"/><path d="M16 16L21 21M8 10.5H13"/></svg>
+        <p>没有找到匹配的工具</p>
+        <button id="oShowAll">查看全部工具</button>
+      </div>
+      <div class="oBottom">
+        <button id="oResume" hidden>返回当前识别结果 →</button>
+        <span><svg aria-hidden="true"><use href="#i-file"/></svg>拖入图片或按 <kbd>Ctrl</kbd> + <kbd>V</kbd> 粘贴，即可识别表格</span>
+        <span>请核对识别结果中的金额、日期和编号</span>
+      </div>
+      <div id="oDrop" hidden>松开鼠标，识别图片中的表格</div>
+    </div>
+    <div id="oPane" hidden>
+      <div class="oTitle">
+        <button id="oBack"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4M11 5L4 12L11 19"/></svg>全部工具</button>
+        <div id="oBadge"></div>
+        <div><h2 id="oName" tabindex="-1"></h2><p id="oDetail"></p></div>
+      </div>
+      <div id="oTool"></div>
+    </div>
+  </div>
+  <div role="status" aria-live="polite" id="oInfo"></div>
+  <noscript>请用允许本地网页运行 JavaScript 的浏览器打开工具包。</noscript>
 </div>
-<div id="oPane" hidden><div class="oTitle"><button id="oBack">← 工具首页</button><div id="oBadge"></div><div><h2 id="oName"></h2><p id="oDetail"></p></div></div><div id="oTool"></div></div>
-</div><div role="status" aria-live="polite" id="oInfo"></div></div>

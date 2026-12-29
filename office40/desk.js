@@ -1,29 +1,10 @@
 (function Office(){
  'use strict';
  const $=id=>document.getElementById(id),app=$('oDesk'),home=$('oHome'),pane=$('oPane'),root=$('oTool'),note=$('oInfo'),field=$('oFind');
- const cats=['全部工具','文档','表格','图片','PDF'];
- const palette=['','#e9f0fd:#315f9f','#e1f4ea:#0c774e','#eeeafa:#6652a0','#fceee2:#a24f1d'];
- const tools=[
- ['pdfRead','PDF 转文档','扫描件转 Word、Excel 或文字',4,'M5 3h10l4 4v14H5zM14 3v6h5M8 13h8m-8 4h5'],
- ['batch','批量图片转换','多图合并，或分别导出文档',3,'M7 3h14v14H7zM3 7v14h14M7 14l5-5 4 4 2-2 3 3M16 7h1'],
- ['compareExcel','Excel 对比','按关键列或位置标出增删和修改',2,'M3 4h18v16H3zM3 9h18M9 9v11M15 9v11M3 15h18'],
- ['compareWord','Word 对比','比较两份文档，导出文字差异',1,'M3 4h8v16H3zM14 4h7v16h-7M6 9h2m-2 4h2m8-4h2m-2 7h2'],
- ['pdf','PDF 工具箱','合并、拆分、旋转、删页或图片转 PDF',4,'M8 3h12v14H8zM4 7v14h12M11 10h6m-3-3v6'],
- ['organize','Excel 整理','多表合并、去重、拆分与查重',2,'M3 4h18l-7 9v6l-4 2v-8z'],
- ['official','公文排版','套用标题、字体、行距与首行缩进',1,'M4 6V4h16v2M12 4v9M9 13h6M4 17h16M4 21h12'],
- ['search','文件内容搜索','跨 Word、Excel、PDF 查找关键词',1,'M4 3h12v4M4 3v18h8M8 8h3M18 17l4 4M19 13a5 5 0 1 1-10 0 5 5 0 0 1 10 0'],
- ['convert','图片处理','压缩、改尺寸、转格式与批量命名',3,'M3 4h18v16H3zM3 17l5-5 4 4 4-6 5 6M8 8h1'],
- ['enhance','扫描件美化','自动纠偏、去灰底、减轻阴影',3,'M3 8V3h5M16 3h5v5M3 16v5h5m8 0h5v-5M12 6l1.6 4.4L18 12l-4.4 1.6L12 18l-1.6-4.4L6 12l4.4-1.6z'],
- ['redact','敏感信息遮盖','框选姓名、证件号等，导出打码图片',3,'M4 10h16v11H4zM7 10V7a5 5 0 0110 0v3M9 15h6M12 15v2'],
- ['annotate','截图标注','箭头、方框、文字和马赛克',3,'M14 5l5 5M4 20l5-1L21 7l-4-4L5 15zM13 20h8']
- ];
- const fast=[['snap','直接截图','M3 9V4h5M16 4h5v5M3 15v5h5m8 0h5v-5M6 12h12M12 6v12'],['excel','转 Excel',tools[2][4]],['word','转 Word',tools[0][4]],['text','提取文字',tools[6][4]]];
- const svg=d=>`<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${d}"/></svg>`;
- const icon=t=>`<span class="oIcon" style="background:${palette[t[3]].replace(':',';color:')}">${svg(t[4])}</span>`;
  const esc=s=>String(s??'').replace(/[&<>"']/g,a=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[a]));
  const safe=s=>String(s).replace(/[\u0000-\u001f<>:"/\\|?*]/g,'_').replace(/[. ]+$/,'').trim();
  const stem=f=>safe((f?.name||String(f)).replace(/\.[^.]+$/,'')).slice(0,70)||'文档';
- let locked=false,timer,filter=0,latest=null,current='',cancelled=false;
+ let locked=false,timer,latest=null,current='',cancelled=false;
  function status(msg='',error=false){
   clearTimeout(timer);note.textContent=msg;note.classList.toggle('oError',error);
   if(msg&&!locked)timer=setTimeout(()=>{note.textContent=''},error?13500:5500);
@@ -97,47 +78,156 @@
   }
   return lines.join('\n')
  }
+ const tiles=$('oTiles'), buttons=Array.from(tiles.querySelectorAll('[data-tool]'));
+ const clean=s=>s.normalize('NFKC').replace(/\s+/g,'').toLowerCase();
+ const lookup=buttons.map(el=>({
+   el, match:clean([el.querySelector('b').textContent,el.querySelector('small').textContent,
+     el.dataset.keys,el.closest('section').querySelector('h2').textContent].join('|'))
+ }));
+ const nativeTasks=new Set(['excel','word','text','snap']);
+ const details={
+   pdf:'合并、拆分、旋转、删除页面，或将图片转成 PDF',
+   search:'在 Word、Excel、PDF、TXT、CSV 和图片中查找关键词',
+   batch:'把多张图片转成 Word、Excel 或文字，可合并或分别导出',
+   pdfRead:'识别 PDF 中的扫描页，导出 Word、Excel 或文字',
+   convert:'批量压缩、调整尺寸、转换格式或统一命名',
+   annotate:'用箭头、方框、文字或马赛克标注图片',
+   compareExcel:'按关键列或位置比对两张表格，标出新增、删除和修改的内容',
+   compareWord:'比较两份文档的文字内容，导出差异'
+ };
  function render(){
-  const key=field.value.trim().toLowerCase();
-  const list=tools.filter(t=>(!filter||filter===t[3])&&(!key||(t[1]+t[2]+cats[t[3]]+t[0]).toLowerCase().includes(key)));
-  $('oNav').innerHTML=cats.map((s,i)=>`<button data-fl="${i}" aria-pressed="${filter===i}">${s}</button>`).join('')+`<small>${list.length} 项工具</small>`;
-  $('oTiles').innerHTML=list.map(t=>`<button class="oTile" data-tool="${t[0]}"><b>${icon(t)}${t[1]}</b><small>${t[2]}</small>${svg('m9 5 7 7-7 7')}</button>`).join('')||'<div class="hint">没有找到工具，试试其他关键词。</div>';
+   const key=clean(field.value);
+   let n=0;
+   for(const {el,match} of lookup){
+     el.hidden=!!key&&!match.includes(key);
+     if(!el.hidden)n++;
+   }
+   tiles.classList.toggle('oFiltered',!!key);
+   $('oHeading').textContent=key?'搜索结果':'全部工具';
+   $('oCount').textContent=n;
+   $('oReset').hidden=!field.value;
+   $('oSlash').hidden=!!field.value;
+   $('oEmpty').hidden=!!n;
+   home.querySelector('.oBottom').hidden=!!key;
  }
+ function resetSearch(){field.value='';render();field.focus()}
  function open(id=''){
-  if(locked||window.OBridge?.busy())return;
-  if(fast.some(t=>t[0]===id)){
-   if(!window.OBridge)return status('当前浏览器无法载入图片识别，请升级浏览器。',true);
-   app.hidden=true;document.body.classList.remove('oActive');window.OBridge.go(id);return
-  }
-  document.body.classList.add('oActive');app.hidden=false;
-  app.scrollTop=0;pane.hidden=!id;home.hidden=!!id;status('');current=id;
-  root.replaceChildren();
-  if(!id){render();return}
-  field.value='';filter=0;
-  const item=tools.find(t=>t[0]===id)||['about','使用说明与许可','工具包离线版 4.0',1,tools[0][4]];
-  $('oBadge').innerHTML=icon(item);$('oName').textContent=item[1];$('oDetail').textContent=item[2];
-  if(id==='about'){
-   root.innerHTML='<div class="panel"><h3>本机使用</h3><p>选择工具后按提示打开文件，处理结果会另存到浏览器下载目录。切换工具前请先保存本次工作。请使用较新的 Chrome、Edge 或 Firefox。直接截图需要浏览器和系统允许屏幕共享。</p><p>图片识别使用随文件附带的 PP-OCRv4 模型。识别结果和自动排版需要人工核对。PDF 处理适用于未加密文件，导出后请保留源文件。</p><button id="oLic">保存第三方许可说明</button></div>';
-   $('oLic').onclick=()=>save(new Blob(['\uFEFF',...['oLicenses','paddle-permission','ort-permission','ort-notices'].map(id=>new TextDecoder().decode(Uint8Array.from(atob($(id).textContent.trim()),c=>c.charCodeAt(0)))+'\n')]),'第三方许可.txt');return
-  }
-  try{const fn=window.OfficeFiles[id]||window.OfficeImages[id]||window.OfficeDocs[id];fn(root)}catch(e){status('工具未能加载。'+e.message,true)}
+   if(locked||window.OBridge?.busy())return;
+   const to=buttons.find(b=>b.dataset.tool===id);
+   if(id&&id!=='about'&&!to)return;
+   if(nativeTasks.has(id)&&!window.OBridge)return status('当前浏览器无法载入图片识别，请更新浏览器。',true);
+   const previous=current;
+   const label=to?to.querySelector('b').textContent:'使用说明与许可';
+   document.title=(id?label+' · ':'')+'工具包离线版 4.0';
+   current=id;status('');app.scrollTop=0;$('oDrop').hidden=true;
+   root.replaceChildren();
+   if(nativeTasks.has(id)){
+     app.hidden=true;
+     document.body.classList.remove('oActive');
+     window.OBridge.go(id);
+     if(id!=='snap'&&!$('start').hidden)$('choose').focus({preventScroll:true});
+     return;
+   }
+   document.body.classList.add('oActive');app.hidden=false;
+   pane.hidden=!id;home.hidden=!!id;$('oAbout').hidden=!!id;
+   if(!id){
+     $('oResume').hidden=!window.OBridge?.resumeTask?.();
+     field.value='';render();
+     if(previous){
+       const last=buttons.find(b=>b.dataset.tool===previous)||$('oAbout');
+       last.focus({preventScroll:true});
+       if(last.getBoundingClientRect().bottom>innerHeight)last.scrollIntoView({block:'center'});
+     }
+     return;
+   }
+   $('oBadge').replaceChildren();
+   if(to)$('oBadge').append(to.querySelector('.oIcon').cloneNode(true));
+   $('oName').textContent=label;
+   $('oDetail').textContent=to?(details[id]||to.querySelector('small').textContent):'工具包离线版 4.0';
+   $('oName').focus({preventScroll:true});
+   if(id==='about'){
+     root.innerHTML='<div class="panel oHelp">'+
+       '<h3>快速找到工具</h3><p>点击首页的工具卡片即可开始。按 / 搜索工具名称或用途，按回车打开第一项。点击分类名称可以只看这一组，按 Esc 清除筛选。</p>'+
+       '<h3>截图与识别</h3><p>在首页拖入或粘贴一张图片即可识别表格。需要 Word 或纯文字时，请先选择“图片转 Word”或“提取文字”。直接截图需要浏览器和系统允许屏幕共享，也可以先用系统截图再粘贴。</p>'+
+       '<h3>保存结果</h3><p>切换工具前请先保存本次工作。导出的文件可在浏览器下载记录或你选择的保存位置找到。请保留原文件，核对识别结果与排版。PDF 处理适用于未加密文件。</p>'+
+       '<h3>离线使用</h3><p>请用较新的 Chrome、Edge 或 Firefox 打开本地文件。识别模型 PP-OCRv4 和处理组件均已内置，文件只在本机处理。</p>'+
+       '<button id="oLic">保存第三方许可说明</button></div>';
+     $('oLic').onclick=()=>save(new Blob(['\uFEFF',...['oLicenses','paddle-permission','ort-permission','ort-notices'].map(key=>new TextDecoder().decode(Uint8Array.from(atob($(key).textContent.trim()),c=>c.charCodeAt(0)))+'\n')]),'第三方许可.txt');
+     return;
+   }
+   try{
+     const fn=window.OfficeFiles[id]||window.OfficeImages[id]||window.OfficeDocs[id];
+     fn(root);
+   }catch(e){status('工具未能加载。'+e.message,true)}
  }
  window.Desk={open,run,save,esc,status,stem,image,docText,capture,surface,lastShot:()=>latest||window.OBridge.last(),get current(){return current}};
- $('oBrand').onclick=$('oBack').onclick=$('oReturn').onclick=()=>{field.value='';filter=0;open()};
+ $('oBrand').onclick=$('oBack').onclick=$('oReturn').onclick=()=>open();
  $('oAbout').onclick=()=>open('about');
- $('oFast').innerHTML=fast.map(([id,label,d])=>`<button data-tool="${id}">${svg(d)}${label}</button>`).join('');
- app.addEventListener('click',e=>{const t=e.target.closest('[data-tool]'),f=e.target.closest('[data-fl]');if(t)open(t.dataset.tool);if(f){filter=Number(f.dataset.fl);render()}});
- note.onclick=()=>{if(!locked)status('')};
- field.oninput=()=>{filter=0;if(current)open();else render()};
- document.addEventListener('keydown',e=>{
-  if(app.hidden||locked||e.isComposing)return;
-  if(e.key==='Escape'&&field===document.activeElement){field.value='';field.blur();render();return}
-  if(e.target.matches('input,textarea,select,[contenteditable=true]')){if(e.target===field&&e.key==='Enter')$('oTiles').querySelector('button')?.click();return}
-  if(e.key==='/'){e.preventDefault();field.focus()}
-  if(e.key==='Escape'&&current)open()
+ $('oResume').onclick=()=>open(window.OBridge.resumeTask());
+ $('oReset').onclick=$('oShowAll').onclick=resetSearch;
+ tiles.addEventListener('click',e=>{
+   const t=e.target.closest('button');
+   if(!t)return;
+   if(t.dataset.tool)open(t.dataset.tool);
+   else if(t.hasAttribute('data-group')){field.value=t.textContent;render();field.focus();field.select();app.scrollTop=0}
  });
- document.addEventListener('paste',e=>{if(!app.hidden&&!current&&!locked&&!e.target.matches('input,textarea')){let f=Array.from(e.clipboardData?.files||[]).find(f=>f.type.startsWith('image/'));if(f){e.preventDefault();open('excel');window.OBridge.load(f)}}});
- app.addEventListener('dragover',e=>e.preventDefault());
- app.addEventListener('drop',e=>{e.preventDefault();const fs=[...(e.dataTransfer?.files||[])];if(!current&&!locked&&fs.length===1&&fs[0].type.startsWith('image/')){open('excel');window.OBridge.load(fs[0])}});
+ note.onclick=()=>{if(!locked)status('')};
+ field.oninput=render;
+ document.addEventListener('keydown',e=>{
+   if(app.hidden||locked||e.isComposing||e.defaultPrevented||e.altKey)return;
+   if(!current&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='f'){
+     e.preventDefault();field.focus();field.select();return;
+   }
+   if(e.target===field){
+     if(e.key==='Escape'){e.preventDefault();if(field.value)resetSearch();else field.blur()}
+     else if(e.key==='Enter'){e.preventDefault();buttons.find(b=>!b.hidden)?.click()}
+     else if(e.key==='ArrowDown'){e.preventDefault();buttons.find(b=>!b.hidden)?.focus()}
+     return;
+   }
+   if(e.target.matches('input,textarea,select,[contenteditable=true]'))return;
+   if(!current&&e.key==='/'&&!e.ctrlKey&&!e.metaKey){e.preventDefault();field.focus();field.select()}
+   if(!current&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='o'){
+     e.preventDefault();if(!e.repeat){open('excel');$('choose').click()}
+   }
+   if(e.key==='Escape'){
+     if(current)open();
+     else if(field.value)resetSearch();
+   }
+ });
+ function useImage(files,mode='excel'){
+   if(files.length!==1||!/^image\//.test(files[0].type)){
+     status(files.length>1?'请拖入一张图片。多张图片请使用“批量图片转换”。':'请拖入 PNG、JPG 等格式的图片。',true);
+     return;
+   }
+   open(mode);
+   if(app.hidden)window.OBridge.load(files[0]);
+ }
+ document.addEventListener('paste',e=>{
+   if(app.hidden||current||locked||e.target.matches('input,textarea'))return;
+   const images=Array.from(e.clipboardData?.files||[]).filter(f=>f.type.startsWith('image/'));
+   if(images.length){e.preventDefault();useImage(images)}
+ });
+ let dragDepth=0;
+ const dropMode=e=>{
+   const id=e.target.closest?.('[data-tool]')?.dataset.tool;
+   return id==='word'||id==='text'?id:'excel';
+ };
+ app.addEventListener('dragenter',e=>{
+   if(!current&&!locked&&Array.from(e.dataTransfer?.types||[]).includes('Files')){
+     e.preventDefault();dragDepth++;$('oDrop').hidden=false;
+   }
+ });
+ app.addEventListener('dragover',e=>{
+   e.preventDefault();
+   if(!$('oDrop').hidden){
+     const msg={word:'松开鼠标，图片转 Word',text:'松开鼠标，提取文字',excel:'松开鼠标，图片转 Excel'}[dropMode(e)];
+     if($('oDrop').textContent!==msg)$('oDrop').textContent=msg;
+   }
+ });
+ app.addEventListener('dragleave',()=>{if(--dragDepth<=0){dragDepth=0;$('oDrop').hidden=true}});
+ app.addEventListener('drop',e=>{
+   e.preventDefault();dragDepth=0;$('oDrop').hidden=true;
+   if(!current&&!locked)useImage([...(e.dataTransfer?.files||[])],dropMode(e));
+ });
  open();
 })();

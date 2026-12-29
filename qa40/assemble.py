@@ -64,8 +64,38 @@ a,b=base[:start],base[start:]
 b=b.replace("document.addEventListener('","onOriginal('")
 b=b.replace("function Application(){","function Application(){\n function onOriginal(type,handler,...opts){document.addEventListener(type,e=>{if(!document.body.classList.contains('oActive'))handler(e)},...opts)}")
 base=a+b
-extra=read('home.html')+'\n'+libs
-for file in ['office-images.js','office-docs.js','desk.js','office-files.js']:
+# Render the sixteen tools before parsing the much larger model resources.
+from html import escape
+groups=json.loads(Path('work/v231/catalog.json').read_text('utf-8-sig'))
+seen=set()
+tiles=[]
+for i,group in enumerate(groups):
+    colors='style="--tone:'+escape(group['color'])+';--tint:'+escape(group['bg'])+'"'
+    cards=[]
+    for tool in group['tools']:
+        key,name,desc,keywords,d=(escape(tool[k]) for k in ('id','name','desc','keywords','path'))
+        assert key not in seen and re.fullmatch('[a-zA-Z]+',key)
+        seen.add(key)
+        cards.append(f'<button class="oTile" data-tool="{key}" data-keys="{keywords}" aria-label="{name}" title="{desc}">'
+                     f'<span class="oIcon" {colors}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="{d}"/></svg></span>'
+                     f'<span class="oText"><b>{name}</b><small>{desc}</small></span></button>')
+    tiles.append(f'<section class="oGroup" aria-labelledby="oG{i}" {colors}><h2 id="oG{i}"><button data-group title="只看这一组">'
+                 +escape(group['name'])+'</button></h2>\n'+'\n'.join(cards)+'\n</section>')
+assert len(tiles)==4 and len(seen)==16
+desktop=read('home.html').replace('{{tiles}}','\n'.join(tiles))
+patch('<body>','<body class="oActive">')
+patch('</svg>\n<header>','</svg>\n'+desktop+'\n<header>')
+patch('M7 8H29V28H7ZM7 14H29M7 21H29M15 14V28','M12 11V7H24V11M6 11H30V28H6ZM6 19H15M21 19H30M15 17H21V21H15Z')
+patch('<svg class="hero"','<svg id="ocrHero" class="hero"')
+patch('<h1>从图片提取文字和表格</h1>','<div id="ocrSymbol" hidden><svg aria-hidden="true"><use id="ocrGlyph" href="#i-word"/></svg></div><h1 id="ocrTitle">图片转 Excel</h1>')
+labels="const labels={excel:'表格',text:'文字',word:'文档'};"
+patch(labels,labels+"""
+  const title=({excel:'图片转 Excel',text:'提取文字',word:'图片转 Word'})[task];txt('ocrTitle',title);
+  $('ocrHero').style.display=task==='excel'?'':'none';show('ocrSymbol',task!=='excel');$('ocrGlyph').setAttribute('href','#i-'+(task==='text'?'text':'word'));
+  if(!document.body.classList.contains('oActive'))document.title=title+' · 工具包离线版 4.0';""")
+patch("if(busy)cancelCurrent();else if(mode)beginMode('');return;","if(busy)cancelCurrent();else if(mode)beginMode('');else if(!page)window.Desk?.open();return;")
+extra=libs
+for file in ['office-images.js','office-docs.js','desk.js','office-files.js','launch.js']:
     extra+=code(read(file).replace("'宋体',serif","'宋体','Desk Han SC',serif").replace('"Noto Sans CJK SC",sans-serif','"Noto Sans CJK SC","Desk Han SC",sans-serif'))
 patch('</body></html>',extra+'</body></html>')
 target=out/'OfficeDesk-4.0.html'
